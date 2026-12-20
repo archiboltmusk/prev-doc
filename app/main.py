@@ -451,3 +451,7 @@ def record_pod_checkin(
         raise HTTPException(status_code=403, detail="key_mismatch")
 
     return {"status": "recorded", "pin_state": pin_state, "patient_token": payload.patient_token}
+
+
+from .sync_relay import router as sync_relay_router
+app.include_router(sync_relay_router)
