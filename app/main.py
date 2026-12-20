@@ -18,14 +18,16 @@ from app.database import (
     init_db,
 )
 from app.scoring import compute_skillwise_score
+from app.medledger import router as medledger_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI(
     title="SuperDoc API",
-    description="Credential Vault, 4-Track Skillwise Rank, QR Procedural Logbook & MedAlerts Engine",
-    version="1.0.0",
+    description="Credential Vault, 4-Track Skillwise Rank, QR Procedural Logbook, MedAlerts & MedLedger Engine",
+    version="2.0.0",
 )
+app.include_router(medledger_router)
 
 
 @app.on_event("startup")

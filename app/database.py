@@ -107,5 +107,120 @@ class WaitlistSignup(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
 
+# --- MedLedger v2: Append-Only Clinical Event Ledger & Signed QR Rx ---
+
+
+class DoctorSigningKey(Base):
+    """90-day delegated Ed25519 leaf key anchored to a verified NMR/HPR doctor profile.
+    Private key never leaves the doctor's device (Keychain / Keystore / WebCrypto)."""
+    __tablename__ = "doctor_signing_keys"
+
+    id = Column(Integer, primary_key=True, index=True)
+    doctor_id = Column(Integer, ForeignKey("doctor_profiles.id"), nullable=False, index=True)
+    facility_id = Column(String(64), nullable=True, index=True)
+    key_id = Column(String(64), unique=True, nullable=False, index=True)
+    public_key_b64 = Column(String(128), nullable=False)
+    issuer_cert_sig = Column(String(128), nullable=True)
+    active = Column(Boolean, default=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class ClinicalEvent(Base):
+    """Immutable, hash-chained clinical ledger row ('Git for Health').
+    Stores only blinded patient tokens, SHA-256 payload hashes, and DP-ready metadata."""
+    __tablename__ = "clinical_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(String(36), unique=True, nullable=False, index=True)
+    patient_token = Column(String(64), nullable=False, index=True)
+    doctor_id = Column(Integer, ForeignKey("doctor_profiles.id"), nullable=False, index=True)
+    facility_id = Column(String(64), nullable=True, index=True)
+    key_id = Column(String(64), ForeignKey("doctor_signing_keys.key_id"), nullable=False)
+    event_type = Column(String(32), nullable=False, index=True)
+    consult_mode = Column(String(20), default="in_person", nullable=False)
+    prev_event_hash = Column(String(64), nullable=True)
+    payload_hash = Column(String(64), nullable=False, index=True)
+    source_hash = Column(String(64), nullable=True)
+    event_hash = Column(String(64), unique=True, nullable=False, index=True)
+    signature_b64 = Column(String(128), nullable=False)
+    codes_json = Column(Text, nullable=True)          # ICD-10 / SNOMED / RxNorm JSON array
+    coding_summary = Column(String(120), nullable=True)
+    cohort_bucket = Column(String(80), nullable=True, index=True)  # e.g. WB-PUR|2026-W51|18-39
+    dp_eligible = Column(Boolean, default=False, nullable=False, index=True)
+    issued_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PrescriptionAnchor(Base):
+    """Validity, Schedule class, nonce, and fill lock for a signed QR prescription."""
+    __tablename__ = "prescription_anchors"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_hash = Column(String(64), ForeignKey("clinical_events.event_hash"), unique=True, nullable=False, index=True)
+    schedule_class = Column(String(8), default="H", nullable=False, index=True)  # OTC, H, H1, X
+    consult_mode = Column(String(20), default="in_person", nullable=False)
+    nonce = Column(String(64), nullable=True, index=True)
+    max_fills = Column(Integer, default=1, nullable=False)
+    fills_used = Column(Integer, default=0, nullable=False)
+    is_controlled = Column(Boolean, default=False, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked = Column(Boolean, default=False, nullable=False)
+
+
+class DispenseReceipt(Base):
+    """Append-only statutory proof that a pharmacy filled a signed prescription."""
+    __tablename__ = "dispense_receipts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_hash = Column(String(64), ForeignKey("clinical_events.event_hash"), nullable=False, index=True)
+    nonce = Column(String(64), nullable=True, index=True)
+    pharmacy_id = Column(String(80), nullable=False, index=True)
+    fill_number = Column(Integer, nullable=False)
+    bearer_level = Column(String(24), default="APP_BOUND", nullable=False)  # APP_BOUND | BEARER_ATTESTED
+    schedule_class = Column(String(8), default="H", nullable=False)
+    dispensed_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    receipt_hash = Column(String(64), unique=True, nullable=False)
+
+
+class ConsentArtefact(Base):
+    """Unbundled DPDP / ABDM consent records for care, K_rec escrow, and DP analytics."""
+    __tablename__ = "consent_artefacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    consent_id = Column(String(36), unique=True, nullable=False, index=True)
+    patient_token = Column(String(64), nullable=False, index=True)
+    abdm_artefact_id = Column(String(80), nullable=True, index=True)
+    purpose = Column(String(32), nullable=False, index=True)  # care | recovery | analytics
+    scope_json = Column(Text, nullable=True)
+    k_rec_wrap_ref = Column(String(128), nullable=True)
+    granted_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class RevocationEntry(Base):
+    """Monotonic revocation delta feed for offline pharmacy CRL synchronization."""
+    __tablename__ = "revocations"
+
+    delta_seq = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    target_type = Column(String(16), nullable=False, index=True)  # key | event | consent
+    target_id = Column(String(80), nullable=False, index=True)
+    reason_code = Column(String(48), nullable=False)
+    effective_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ProvenanceFlag(Base):
+    """Immutable fraud/collusion/velocity anomaly log (L10)."""
+    __tablename__ = "provenance_flags"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_hash = Column(String(64), nullable=False, index=True)
+    rule_code = Column(String(48), nullable=False, index=True)
+    severity = Column(String(16), nullable=False)  # warn | high
+    detail = Column(String(240), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
