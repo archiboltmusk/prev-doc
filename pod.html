@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050608" />
+  <title>PREV Pod — Nurse &amp; Phlebo Intake OS</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #050608;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass: linear-gradient(155deg, rgba(255,255,255,0.095) 0%, rgba(255,255,255,0.028) 48%, rgba(255,255,255,0.05) 100%);
+      --stroke: rgba(255,255,255,0.13);
+      --cyan: #67e8f9;
+      --emerald: #4ade80;
+      --emerald-soft: rgba(74, 222, 128, 0.14);
+      --amber: #fcd34d;
+      --amber-soft: rgba(252, 211, 77, 0.13);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.14);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.32; }
+    .orb-1 { width: 52vw; height: 52vw; max-width: 680px; max-height: 680px; top: -22vh; left: -12vw; background: radial-gradient(circle, rgba(103,232,249,0.38), transparent 70%); }
+    .orb-2 { width: 48vw; height: 48vw; max-width: 620px; max-height: 620px; bottom: -20vh; right: -12vw; background: radial-gradient(circle, rgba(74,222,128,0.28), transparent 70%); }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.026) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 70% at 50% 20%, #000 10%, transparent 82%);
+    }
+    header {
+      position: fixed; top: 16px; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 7px 10px 7px 14px; border-radius: 999px;
+      background: rgba(14,17,23,0.62); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(32px) saturate(190%); -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 18px 44px rgba(0,0,0,0.55);
+      max-width: 1080px; width: 100%;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.94rem; letter-spacing: -0.02em; }
+    .mark {
+      width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 0.66rem; font-weight: 800; color: #050608;
+      background: linear-gradient(160deg, #fff, #c8d2e1);
+    }
+    .dock-right { display: flex; align-items: center; gap: 8px; }
+    .dock-link { font-size: 0.8rem; color: var(--ink-2); padding: 6px 12px; border-radius: 999px; }
+    .dock-link:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
+      padding: 6px 12px; border-radius: 999px;
+      color: var(--emerald); background: var(--emerald-soft); border: 1px solid rgba(74,222,128,0.3);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+    main { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 98px 20px 56px; }
+    .kicker { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px; }
+    h1 {
+      margin: 0 0 20px; font-size: clamp(1.8rem, 3.6vw, 2.55rem); letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #fff 12%, rgba(255,255,255,0.6) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .tabs-shell {
+      display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px;
+      background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.13);
+      backdrop-filter: blur(22px); margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: 0; background: transparent; color: var(--ink-2); padding: 9px 16px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.22s var(--ease);
+    }
+    .tab-btn.active { background: linear-gradient(180deg, #fff, #dbe4f0); color: #050608; font-weight: 600; }
+    .panel { display: none; }
+    .panel.active { display: block; animation: in 0.3s var(--ease); }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .glass {
+      position: relative; background: var(--glass); border: 1px solid var(--stroke);
+      backdrop-filter: blur(28px) saturate(185%); -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 20px 52px rgba(0,0,0,0.46);
+      border-radius: 26px; padding: 24px; margin-bottom: 16px;
+    }
+    h2 { margin: 0 0 6px; font-size: 1.12rem; letter-spacing: -0.02em; }
+    .desc { margin: 0 0 16px; color: var(--ink-2); font-size: 0.85rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label {
+      display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--ink-3); margin: 12px 0 5px;
+    }
+    input, select {
+      width: 100%; background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--ink); border-radius: 13px; padding: 10px 13px; font-size: 0.9rem; font-family: var(--font);
+    }
+    input.mono { font-family: var(--mono); font-size: 0.82rem; }
+    input:focus, select:focus { outline: none; border-color: var(--cyan); }
+    .btn {
+      margin-top: 16px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent;
+      font-weight: 600; font-size: 0.86rem; cursor: pointer;
+      background: linear-gradient(180deg, #fff, #dbe4f0); color: #050608;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,0.08); color: var(--ink); border-color: rgba(255,255,255,0.16);
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    th { font-family: var(--mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-family: var(--mono); font-size: 0.66rem; font-weight: 600; }
+    .badge.ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(74,222,128,0.34); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(252,211,77,0.34); }
+    .badge.err { background: var(--err-soft); color: var(--err); border: 1px solid rgba(251,113,133,0.36); }
+    .mini { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.08); color: var(--ink); font-size: 0.72rem; cursor: pointer; }
+    @media (max-width: 720px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .dock-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <header>
+    <div class="dock">
+      <a class="brand" href="/prev"><span class="mark">PV</span><span>PREV Pod</span></a>
+      <div class="dock-right">
+        <a class="dock-link" href="/pass">Pass</a>
+        <a class="dock-link" href="/desk">Desk</a>
+        <a class="dock-link" href="/">Doc</a>
+        <span class="pill"><span class="dot"></span>POD-01 LOCAL</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="kicker">Pod Nurse &amp; Phlebo Operations</div>
+    <h1>Intake, vaccinate, hand off.</h1>
+
+    <div class="tabs-shell" role="tablist">
+      <button class="tab-btn active" data-tab="vitals" type="button">Vitals Intake</button>
+      <button class="tab-btn" data-tab="vax" type="button">Vaccine Cohort</button>
+      <button class="tab-btn" data-tab="cold" type="button">Cold-Chain Log</button>
+      <button class="tab-btn" data-tab="labs" type="button">Lab Sample Handoff</button>
+    </div>
+
+    <section class="panel active" id="panel-vitals">
+      <div class="glass">
+        <h2>Preventive Screening Intake</h2>
+        <p class="desc">Stored locally in this tablet browser using blinded patient tokens — zero raw PHI leaves the pod.</p>
+        <div class="grid-3">
+          <div><label>Blinded Token</label><input id="vt-tok" class="mono" placeholder="pt-001" /></div>
+          <div><label>Systolic BP (mmHg)</label><input id="vt-sys" type="number" placeholder="122" /></div>
+          <div><label>Diastolic BP (mmHg)</label><input id="vt-dia" type="number" placeholder="78" /></div>
+          <div><label>Height (cm)</label><input id="vt-ht" type="number" placeholder="170" /></div>
+          <div><label>Weight (kg)</label><input id="vt-wt" type="number" placeholder="68" /></div>
+          <div><label>SpO2 (%)</label><input id="vt-spo2" type="number" placeholder="98" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-vt-save" type="button">Log Screening</button>
+          <button class="btn secondary" id="btn-vt-csv" type="button">Export CSV</button>
+        </div>
+        <div id="vt-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-vax">
+      <div class="glass">
+        <h2>Nurse-Led Vaccination Cohort</h2>
+        <p class="desc">Track batch numbers, dose sequence, and follow-up dates for adult and adolescent immunization cohorts.</p>
+        <div class="grid-3">
+          <div><label>Blinded Token</label><input id="vx-tok" class="mono" placeholder="pt-001" /></div>
+          <div><label>Vaccine</label>
+            <select id="vx-name">
+              <option>Influenza (Annual)</option>
+              <option>Hepatitis B</option>
+              <option>Tdap</option>
+              <option>HPV</option>
+              <option>Pneumococcal</option>
+              <option>Zoster</option>
+            </select>
+          </div>
+          <div><label>Dose #</label><input id="vx-dose" placeholder="Dose 1" value="Dose 1" /></div>
+          <div><label>Batch Number</label><input id="vx-batch" class="mono" placeholder="BATCH-2026-A" /></div>
+          <div><label>Site / Route</label><input id="vx-site" placeholder="Left Deltoid IM" value="Left Deltoid IM" /></div>
+          <div><label>Next Due</label><input id="vx-next" type="date" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-vx-save" type="button">Record Dose</button>
+          <button class="btn secondary" id="btn-vx-csv" type="button">Export CSV</button>
+        </div>
+        <div id="vx-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-cold">
+      <div class="glass">
+        <h2>Vaccine Fridge Cold-Chain Log (2&deg;C &ndash; 8&deg;C)</h2>
+        <p class="desc">Automatic excursion alert triggers if any reading drops below 2&deg;C or rises above 8&deg;C.</p>
+        <div class="grid-3">
+          <div><label>Fridge / Unit ID</label><input id="cc-unit" class="mono" value="POD01-FRIDGE-A" /></div>
+          <div><label>Temp (&deg;C)</label><input id="cc-temp" type="number" step="0.1" placeholder="4.5" /></div>
+          <div><label>Operator Initials</label><input id="cc-op" class="mono" placeholder="RN-AS" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-cc-save" type="button">Log Temp</button>
+          <button class="btn secondary" id="btn-cc-csv" type="button">Export CSV</button>
+        </div>
+        <div id="cc-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-labs">
+      <div class="glass">
+        <h2>Partner Lab Sample Handoff</h2>
+        <p class="desc">Track collected tubes and courier handoffs to NABL-accredited partner labs.</p>
+        <div class="grid-3">
+          <div><label>Blinded Token</label><input id="lb-tok" class="mono" placeholder="pt-001" /></div>
+          <div><label>Panel</label>
+            <select id="lb-panel">
+              <option>HbA1c + Fasting Glucose</option>
+              <option>Lipid Panel</option>
+              <option>TSH / Thyroid</option>
+              <option>CBC + KFT + LFT</option>
+              <option>Annual Core Bundle</option>
+            </select>
+          </div>
+          <div><label>Tube / Bag Barcode</label><input id="lb-bag" class="mono" placeholder="BAG-1042" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-lb-save" type="button">Log Collection</button>
+          <button class="btn secondary" id="btn-lb-csv" type="button">Export CSV</button>
+        </div>
+        <div id="lb-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function downloadCsv(name, headers, rows) {
+      const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g,'""')}"`).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    let vitals = JSON.parse(localStorage.getItem("pod_vitals") || "[]");
+    function renderVitals() {
+      const el = document.getElementById("vt-table");
+      if (!vitals.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<table><thead><tr><th>Time</th><th>Token</th><th>BP</th><th>BMI</th><th>SpO2</th><th>Triage</th></tr></thead><tbody>` +
+        vitals.map((r) => `<tr><td>${esc(r.time)}</td><td class="mono">${esc(r.tok)}</td><td>${r.sys}/${r.dia}</td><td>${r.bmi}</td><td>${r.spo2}%</td><td><span class="badge ${r.cls}">${r.triage}</span></td></tr>`).join("") +
+        `</tbody></table>`;
+    }
+    document.getElementById("btn-vt-save").addEventListener("click", () => {
+      const tok = document.getElementById("vt-tok").value.trim() || "pt-anon";
+      const sys = Number(document.getElementById("vt-sys").value || 0);
+      const dia = Number(document.getElementById("vt-dia").value || 0);
+      const ht = Number(document.getElementById("vt-ht").value || 0);
+      const wt = Number(document.getElementById("vt-wt").value || 0);
+      const spo2 = Number(document.getElementById("vt-spo2").value || 0);
+      if (!sys || !dia) return;
+      const bmi = ht > 0 && wt > 0 ? (wt / Math.pow(ht / 100, 2)).toFixed(1) : "—";
+      let triage = "Routine", cls = "ok";
+      if (sys >= 160 || dia >= 100 || (spo2 > 0 && spo2 < 94)) { triage = "Urgent MD"; cls = "err"; }
+      else if (sys >= 130 || dia >= 85 || (bmi !== "—" && Number(bmi) >= 25)) { triage = "Follow-up"; cls = "warn"; }
+      vitals.unshift({ time: new Date().toLocaleTimeString(), tok, sys, dia, bmi, spo2: spo2 || "—", triage, cls });
+      localStorage.setItem("pod_vitals", JSON.stringify(vitals.slice(0, 100)));
+      renderVitals();
+    });
+    document.getElementById("btn-vt-csv").addEventListener("click", () => {
+      downloadCsv("prev-pod-vitals.csv", ["time","token","sys","dia","bmi","spo2","triage"], vitals.map((r) => [r.time, r.tok, r.sys, r.dia, r.bmi, r.spo2, r.triage]));
+    });
+    renderVitals();
+
+    let vaxes = JSON.parse(localStorage.getItem("pod_vax") || "[]");
+    function renderVax() {
+      const el = document.getElementById("vx-table");
+      if (!vaxes.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<table><thead><tr><th>Token</th><th>Vaccine</th><th>Dose</th><th>Batch</th><th>Next Due</th></tr></thead><tbody>` +
+        vaxes.map((r) => `<tr><td class="mono">${esc(r.tok)}</td><td>${esc(r.name)}</td><td>${esc(r.dose)}</td><td class="mono">${esc(r.batch)}</td><td>${esc(r.next || "—")}</td></tr>`).join("") +
+        `</tbody></table>`;
+    }
+    document.getElementById("btn-vx-save").addEventListener("click", () => {
+      const tok = document.getElementById("vx-tok").value.trim() || "pt-anon";
+      const name = document.getElementById("vx-name").value;
+      const dose = document.getElementById("vx-dose").value.trim();
+      const batch = document.getElementById("vx-batch").value.trim();
+      const site = document.getElementById("vx-site").value.trim();
+      const next = document.getElementById("vx-next").value;
+      if (!batch) return;
+      vaxes.unshift({ tok, name, dose, batch, site, next, time: new Date().toISOString() });
+      localStorage.setItem("pod_vax", JSON.stringify(vaxes.slice(0, 100)));
+      renderVax();
+    });
+    document.getElementById("btn-vx-csv").addEventListener("click", () => {
+      downloadCsv("prev-pod-vaccines.csv", ["time","token","vaccine","dose","batch","site","next_due"], vaxes.map((r) => [r.time, r.tok, r.name, r.dose, r.batch, r.site, r.next]));
+    });
+    renderVax();
+
+    let colds = JSON.parse(localStorage.getItem("pod_cold") || "[]");
+    function renderCold() {
+      const el = document.getElementById("cc-table");
+      if (!colds.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<table><thead><tr><th>Time</th><th>Unit</th><th>Temp</th><th>Operator</th><th>Status</th></tr></thead><tbody>` +
+        colds.map((r) => {
+          const bad = r.temp < 2 || r.temp > 8;
+          return `<tr><td>${esc(r.time)}</td><td class="mono">${esc(r.unit)}</td><td><strong>${r.temp}&deg;C</strong></td><td class="mono">${esc(r.op)}</td><td><span class="badge ${bad ? "err" : "ok"}">${bad ? "EXCURSION" : "IN RANGE"}</span></td></tr>`;
+        }).join("") + `</tbody></table>`;
+    }
+    document.getElementById("btn-cc-save").addEventListener("click", () => {
+      const unit = document.getElementById("cc-unit").value.trim();
+      const temp = Number(document.getElementById("cc-temp").value);
+      const op = document.getElementById("cc-op").value.trim() || "STAFF";
+      if (Number.isNaN(temp)) return;
+      colds.unshift({ time: new Date().toLocaleString(), unit, temp, op });
+      localStorage.setItem("pod_cold", JSON.stringify(colds.slice(0, 100)));
+      renderCold();
+    });
+    document.getElementById("btn-cc-csv").addEventListener("click", () => {
+      downloadCsv("prev-pod-coldchain.csv", ["time","unit","temp_c","operator"], colds.map((r) => [r.time, r.unit, r.temp, r.op]));
+    });
+    renderCold();
+
+    let labs = JSON.parse(localStorage.getItem("pod_labs") || "[]");
+    function renderLabs() {
+      const el = document.getElementById("lb-table");
+      if (!labs.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<table><thead><tr><th>Token</th><th>Panel</th><th>Barcode</th><th>Status</th><th></th></tr></thead><tbody>` +
+        labs.map((r, i) => `<tr><td class="mono">${esc(r.tok)}</td><td>${esc(r.panel)}</td><td class="mono">${esc(r.bag)}</td><td><span class="badge ${r.handed ? "ok" : "warn"}">${r.handed ? "Handed Over" : "Pending"}</span></td><td><button class="mini" data-toggle="${i}" type="button">${r.handed ? "Undo" : "Mark Handed"}</button></td></tr>`).join("") +
+        `</tbody></table>`;
+      el.querySelectorAll("[data-toggle]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const i = Number(b.dataset.toggle);
+          labs[i].handed = !labs[i].handed;
+          localStorage.setItem("pod_labs", JSON.stringify(labs));
+          renderLabs();
+        });
+      });
+    }
+    document.getElementById("btn-lb-save").addEventListener("click", () => {
+      const tok = document.getElementById("lb-tok").value.trim() || "pt-anon";
+      const panel = document.getElementById("lb-panel").value;
+      const bag = document.getElementById("lb-bag").value.trim();
+      if (!bag) return;
+      labs.unshift({ time: new Date().toLocaleString(), tok, panel, bag, handed: false });
+      localStorage.setItem("pod_labs", JSON.stringify(labs.slice(0, 100)));
+      renderLabs();
+    });
+    document.getElementById("btn-lb-csv").addEventListener("click", () => {
+      downloadCsv("prev-pod-labs.csv", ["time","token","panel","barcode","handed_over"], labs.map((r) => [r.time, r.tok, r.panel, r.bag, r.handed]));
+    });
+    renderLabs();
+  </script>
+</body>
+</html>

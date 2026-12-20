@@ -113,6 +113,11 @@ def serve_pass_sw():
     return FileResponse(BASE_DIR / "sw-pass.js", media_type="application/javascript")
 
 
+@app.get("/pod", include_in_schema=False)
+def serve_pod_ops():
+    return FileResponse(BASE_DIR / "pod.html")
+
+
 @app.get("/favicon.svg", include_in_schema=False)
 def serve_favicon():
     return FileResponse(BASE_DIR / "favicon.svg", media_type="image/svg+xml")
