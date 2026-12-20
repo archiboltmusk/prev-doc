@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#050608" />
   <title>PREV Desk — Pharmacy &amp; Clinic Counter</title>
-  <meta name="description" content="Zero-install Liquid Glass counter for PREV clinics and pharmacies: signed QR dispense, Jan Aushadhi lookup, claim defense packets, and H1/X registers." />
+  <meta name="description" content="Zero-install Liquid Glass counter for PREV clinics and pharmacies: signed QR dispense, batch-verified generic lookup (Jan Aushadhi + comparator option), claim defense packets, and H1/X registers." />
   <meta property="og:title" content="PREV Desk — Pharmacy &amp; Clinic Counter" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -640,7 +640,7 @@
 
     <div class="tabs-shell" role="tablist">
       <button class="tab-btn active" data-tab="rx" type="button">Verify &amp; Dispense</button>
-      <button class="tab-btn" data-tab="ja" type="button">Jan Aushadhi Lookup</button>
+      <button class="tab-btn" data-tab="ja" type="button">Batch-Verified Generics</button>
       <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
       <button class="tab-btn" data-tab="audit" type="button">H1/X Register &amp; Revocations</button>
     </div>
@@ -688,8 +688,8 @@
       <div class="card glass">
         <span class="tick tl"></span>
         <span class="tick tr"></span>
-        <h2>Jan Aushadhi Generic Lookup</h2>
-        <p class="desc">Starter local NCD index for pharmacy-lite pods. Verify live price and stock at the nearest Jan Aushadhi Kendra.</p>
+        <h2>Batch-Verified Generic Lookup</h2>
+        <p class="desc">Jan Aushadhi first for starter NCD molecules, with clinician comparator option retained for narrow-therapeutic-index drugs (e.g., levothyroxine, cardiac meds). Verify batch QC and live stock before dispensing.</p>
         <div class="row">
           <div>
             <label for="ja-query">Generic, Brand Alias, or Program</label>
