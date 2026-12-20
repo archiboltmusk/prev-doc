@@ -1,10 +1,10 @@
-# SuperDoc
+# PREV Doc
 
 **The Credential & Skill Club for Doctors** — unify medical certificates, earn a verified **Skillwise Rank**, receive zero-noise **MedAlerts**, and unlock health, gear, and locum perks.
 
 ## Architecture Overview
 
-SuperDoc operates as a closed-loop platform built around four core engines:
+PREV Doc operates as a closed-loop platform built around four core engines:
 
 1. **Identity & Zero-Friction Onboarding (`NMR + ABDM HPR`)**
    - Instant verification via National Medical Register (NMR) / State Medical Council ID and ABDM Healthcare Professionals Registry (HPR).

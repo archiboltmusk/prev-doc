@@ -68,7 +68,7 @@ def compute_skillwise_score(
         tier = "Unverified"
         perks = ["Verify NMR/HPR ID to unlock club perks"]
     elif total_score >= 800:
-        tier = "SuperDoc Tier"
+        tier = "PREV Tier"
         perks = [
             "Priority ICU/ER Locum Shifts (+20% Rate)",
             "35% Off Professional Indemnity Insurance",
@@ -102,7 +102,7 @@ def compute_skillwise_score(
         needed = max(1, 50 - verified_cases)
         next_action = f"Get {needed} more QR-signed procedures to reach Top 10%."
     else:
-        next_action = "All tracks strong — keep renewals active to hold SuperDoc Tier."
+        next_action = "All tracks strong — keep renewals active to hold PREV Tier."
 
     return ScoreBreakdown(
         total_score=total_score,

@@ -73,4 +73,4 @@ if __name__ == "__main__":
     init_db()
     with SessionLocal() as session:
         summary = run_daily_automations(session)
-        print(f"SuperDoc daily automation complete: {summary}")
+        print(f"PREV Doc daily automation complete: {summary}")

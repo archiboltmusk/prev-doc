@@ -1,1 +1,1 @@
-"""SuperDoc core package."""
+"""PREV Doc core package."""

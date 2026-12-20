@@ -23,7 +23,7 @@ from app.medledger import router as medledger_router
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI(
-    title="SuperDoc API",
+    title="PREV Doc API",
     description="Credential Vault, 4-Track Skillwise Rank, QR Procedural Logbook, MedAlerts & MedLedger Engine",
     version="2.0.0",
 )
@@ -94,7 +94,7 @@ def serve_favicon():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "SuperDoc"}
+    return {"status": "ok", "service": "PREV Doc"}
 
 
 @app.post("/api/waitlist")
