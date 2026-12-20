@@ -160,10 +160,33 @@
 
     <div class="tabs-shell" role="tablist">
       <button class="tab-btn active" data-tab="vitals" type="button">Vitals Intake</button>
+      <button class="tab-btn" data-tab="qr" type="button">Fitness QR</button>
       <button class="tab-btn" data-tab="vax" type="button">Vaccine Cohort</button>
       <button class="tab-btn" data-tab="cold" type="button">Cold-Chain Log</button>
       <button class="tab-btn" data-tab="labs" type="button">Lab Sample Handoff</button>
     </div>
+
+    <section class="panel" id="panel-qr">
+      <div class="glass">
+        <h2>PREV Fitness QR Check-In</h2>
+        <p class="desc">Scan the patient's signed Readiness QR from PREV Fitness (iOS/Android) to verify its SHA-256 integrity digest. Zero raw vitals are transferred.</p>
+        <div class="btn-row" style="margin-bottom:14px">
+          <button class="btn" id="btn-qr-scan" type="button" style="margin-top:0">Scan Live QR</button>
+          <button class="btn secondary" id="btn-qr-stop" type="button" style="margin-top:0;display:none">Stop Camera</button>
+          <button class="btn secondary" id="btn-qr-csv" type="button" style="margin-top:0">Export CSV</button>
+        </div>
+        <div id="qr-video-wrap" style="display:none;margin-bottom:14px">
+          <video id="qr-video" autoplay playsinline muted style="width:100%;max-width:420px;border-radius:16px;border:1px solid rgba(255,255,255,0.16)"></video>
+        </div>
+        <label>Or Paste QR Payload JSON</label>
+        <input id="qr-raw" class="mono" placeholder='{"v":"1","date":"2026-12-20","score":84,"tier":"Prime","stepsOk":true,"activeOk":true,"sleepOk":true,"bpFlag":"Optimal","digest":"..."}' />
+        <div class="btn-row">
+          <button class="btn secondary" id="btn-qr-verify" type="button">Verify &amp; Check In</button>
+        </div>
+        <div id="qr-result" style="margin-top:16px"></div>
+        <div id="qr-table"></div>
+      </div>
+    </section>
 
     <section class="panel active" id="panel-vitals">
       <div class="glass">
@@ -383,6 +406,87 @@
       downloadCsv("prev-pod-labs.csv", ["time","token","panel","barcode","handed_over"], labs.map((r) => [r.time, r.tok, r.panel, r.bag, r.handed]));
     });
     renderLabs();
+
+    let qrCheckins = JSON.parse(localStorage.getItem("pod_qr_checkins") || "[]");
+    let qrStream = null, qrTimer = null;
+
+    function renderQrTable() {
+      const el = document.getElementById("qr-table");
+      if (!qrCheckins.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<table><thead><tr><th>Date</th><th>Score</th><th>Tier</th><th>BP Flag</th><th>Digest</th><th>Check</th></tr></thead><tbody>` +
+        qrCheckins.map((r) => `<tr><td class="mono">${esc(r.date)}</td><td><strong>${esc(r.score)}</strong></td><td>${esc(r.tier)}</td><td>${esc(r.bpFlag)}</td><td class="mono">${esc(r.digest)}</td><td><span class="badge ${r.ok ? "ok" : "err"}">${r.ok ? "VERIFIED" : "MISMATCH"}</span></td></tr>`).join("") +
+        `</tbody></table>`;
+    }
+
+    async function sha256Short(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    }
+
+    async function verifyQrJson(raw) {
+      const out = document.getElementById("qr-result");
+      let p;
+      try { p = JSON.parse(raw); } catch {
+        out.innerHTML = `<span class="badge err">Invalid QR JSON</span>`;
+        return;
+      }
+      const canonical = `v1|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}`;
+      const expected = await sha256Short(canonical);
+      const ok = p.digest === expected;
+      out.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="badge ${ok ? "ok" : "err"}">${ok ? "DIGEST VERIFIED" : "DIGEST MISMATCH"}</span>
+          <span class="badge ok">Score ${esc(p.score)}/100 · ${esc(p.tier)}</span>
+          <span class="badge ${p.stepsOk ? "ok" : "warn"}">Steps ${p.stepsOk ? "≥8k" : "<8k"}</span>
+          <span class="badge ${p.activeOk ? "ok" : "warn"}">Active ${p.activeOk ? "≥35m" : "<35m"}</span>
+          <span class="badge ${p.sleepOk ? "ok" : "warn"}">Sleep ${p.sleepOk ? "≥7h" : "<7h"}</span>
+          <span class="badge ${p.bpFlag === "Optimal" ? "ok" : "warn"}">BP: ${esc(p.bpFlag || "none")}</span>
+        </div>`;
+      qrCheckins.unshift({ date: p.date || new Date().toISOString().slice(0,10), score: p.score, tier: p.tier, bpFlag: p.bpFlag || "none", digest: p.digest || "", ok });
+      localStorage.setItem("pod_qr_checkins", JSON.stringify(qrCheckins.slice(0, 100)));
+      renderQrTable();
+    }
+
+    function stopQrCamera() {
+      if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+      if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
+      document.getElementById("qr-video-wrap").style.display = "none";
+      document.getElementById("btn-qr-stop").style.display = "none";
+    }
+
+    document.getElementById("btn-qr-verify").addEventListener("click", () => {
+      verifyQrJson(document.getElementById("qr-raw").value.trim());
+    });
+    document.getElementById("btn-qr-stop").addEventListener("click", stopQrCamera);
+    document.getElementById("btn-qr-csv").addEventListener("click", () => {
+      downloadCsv("prev-pod-fitness-qr.csv", ["date","score","tier","bp_flag","digest","verified"], qrCheckins.map((r) => [r.date, r.score, r.tier, r.bpFlag, r.digest, r.ok]));
+    });
+    document.getElementById("btn-qr-scan").addEventListener("click", async () => {
+      const out = document.getElementById("qr-result");
+      if (!("BarcodeDetector" in window)) {
+        out.innerHTML = `<span class="badge warn">BarcodeDetector unavailable on this browser — paste QR JSON below or use Chrome/Android tablet.</span>`;
+        return;
+      }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const video = document.getElementById("qr-video");
+        video.srcObject = qrStream;
+        document.getElementById("qr-video-wrap").style.display = "block";
+        document.getElementById("btn-qr-stop").style.display = "inline-block";
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        qrTimer = setInterval(async () => {
+          const codes = await detector.detect(video).catch(() => []);
+          if (codes.length && codes[0].rawValue) {
+            document.getElementById("qr-raw").value = codes[0].rawValue;
+            stopQrCamera();
+            verifyQrJson(codes[0].rawValue);
+          }
+        }, 350);
+      } catch (e) {
+        out.innerHTML = `<span class="badge err">Camera error: ${esc(e.message)}</span>`;
+      }
+    });
+    renderQrTable();
   </script>
 </body>
 </html>
