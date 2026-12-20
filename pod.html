@@ -178,8 +178,16 @@
         <div id="qr-video-wrap" style="display:none;margin-bottom:14px">
           <video id="qr-video" autoplay playsinline muted style="width:100%;max-width:420px;border-radius:16px;border:1px solid rgba(255,255,255,0.16)"></video>
         </div>
-        <label>Or Paste QR Payload JSON</label>
-        <input id="qr-raw" class="mono" placeholder='{"v":"1","date":"2026-12-20","score":84,"tier":"Prime","stepsOk":true,"activeOk":true,"sleepOk":true,"bpFlag":"Optimal","digest":"..."}' />
+        <div class="grid-2">
+          <div>
+            <label>Bind to Blinded Pod Token</label>
+            <input id="qr-tok" class="mono" placeholder="pt-001" />
+          </div>
+          <div>
+            <label>Or Paste QR Payload JSON (v3 ECDSA / v2 / v1)</label>
+            <input id="qr-raw" class="mono" placeholder='{"v":"3","date":"2026-12-20","score":84,...}' />
+          </div>
+        </div>
         <div class="btn-row">
           <button class="btn secondary" id="btn-qr-verify" type="button">Verify &amp; Check In</button>
         </div>
@@ -413,9 +421,17 @@
     function renderQrTable() {
       const el = document.getElementById("qr-table");
       if (!qrCheckins.length) { el.innerHTML = ""; return; }
-      el.innerHTML = `<table><thead><tr><th>Date</th><th>Score</th><th>Tier</th><th>BP Flag</th><th>Digest</th><th>Check</th></tr></thead><tbody>` +
-        qrCheckins.map((r) => `<tr><td class="mono">${esc(r.date)}</td><td><strong>${esc(r.score)}</strong></td><td>${esc(r.tier)}</td><td>${esc(r.bpFlag)}</td><td class="mono">${esc(r.digest)}</td><td><span class="badge ${r.ok ? "ok" : "err"}">${r.ok ? "VERIFIED" : "MISMATCH"}</span></td></tr>`).join("") +
+      el.innerHTML = `<table><thead><tr><th>Date</th><th>Token</th><th>Score</th><th>Tier</th><th>BP Flag</th><th>Check</th></tr></thead><tbody>` +
+        qrCheckins.map((r) => `<tr><td class="mono">${esc(r.date)}</td><td class="mono">${esc(r.tok || "—")}</td><td><strong>${esc(r.score)}</strong></td><td>${esc(r.tier)}</td><td>${esc(r.bpFlag)}</td><td><span class="badge ${r.ok ? "ok" : "err"}">${esc(r.label || (r.ok ? "VERIFIED" : "FAILED"))}</span></td></tr>`).join("") +
         `</tbody></table>`;
+    }
+
+    function b64UrlToBytes(str) {
+      const pad = "=".repeat((4 - (str.length % 4)) % 4);
+      const bin = atob((str + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
     }
 
     async function sha256Short(text) {
@@ -423,41 +439,76 @@
       return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
     }
 
+    async function verifyP256(pubB64, sigB64, canonical) {
+      try {
+        const key = await crypto.subtle.importKey(
+          "raw",
+          b64UrlToBytes(pubB64),
+          { name: "ECDSA", namedCurve: "P-256" },
+          false,
+          ["verify"]
+        );
+        return await crypto.subtle.verify(
+          { name: "ECDSA", hash: "SHA-256" },
+          key,
+          b64UrlToBytes(sigB64),
+          new TextEncoder().encode(canonical)
+        );
+      } catch {
+        return false;
+      }
+    }
+
     async function verifyQrJson(raw) {
       const out = document.getElementById("qr-result");
+      const tok = (document.getElementById("qr-tok")?.value || "").trim() || "pt-anon";
       let p;
       try { p = JSON.parse(raw); } catch {
         out.innerHTML = `<span class="badge err">Invalid QR JSON</span>`;
         return;
       }
       const nowSec = Math.floor(Date.now() / 1000);
+      const isV3 = p.v === "3" && p.pub && p.sig && p.exp && p.nonce;
       const isV2 = p.v === "2" && p.exp && p.nonce;
-      const canonical = isV2
-        ? `v2|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}|${p.exp}|${p.nonce}`
-        : `v1|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}`;
-      const expected = await sha256Short(canonical);
-      const digestOk = p.digest === expected;
-      const expired = isV2 && Number(p.exp) < nowSec;
-      const seenNonces = JSON.parse(localStorage.getItem("pod_qr_nonces") || "[]");
-      const replayed = isV2 && seenNonces.includes(p.nonce);
-      const ok = digestOk && !expired && !replayed;
+      let cryptoOk = false;
+      if (isV3) {
+        const canonical = `v3|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}|${p.exp}|${p.nonce}`;
+        cryptoOk = await verifyP256(p.pub, p.sig, canonical);
+      } else {
+        const canonical = isV2
+          ? `v2|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}|${p.exp}|${p.nonce}`
+          : `v1|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}`;
+        cryptoOk = p.digest === (await sha256Short(canonical));
+      }
 
-      if (ok && isV2) {
+      const expired = (isV3 || isV2) && Number(p.exp) < nowSec;
+      const seenNonces = JSON.parse(localStorage.getItem("pod_qr_nonces") || "[]");
+      const replayed = (isV3 || isV2) && seenNonces.includes(p.nonce);
+      const ok = cryptoOk && !expired && !replayed;
+
+      if (ok && (isV3 || isV2)) {
         seenNonces.unshift(p.nonce);
         localStorage.setItem("pod_qr_nonces", JSON.stringify(seenNonces.slice(0, 500)));
       }
 
-      const statusText = !digestOk ? "DIGEST MISMATCH" : expired ? "EXPIRED QR" : replayed ? "REPLAY BLOCKED" : isV2 ? "VERIFIED (v2)" : "VERIFIED (LEGACY v1)";
+      const statusText = !cryptoOk ? (isV3 ? "INVALID SIG" : "DIGEST MISMATCH")
+        : expired ? "EXPIRED QR"
+        : replayed ? "REPLAY BLOCKED"
+        : isV3 ? "P-256 VERIFIED (v3)"
+        : isV2 ? "VERIFIED (v2)"
+        : "LEGACY (v1)";
+
       out.innerHTML = `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span class="badge ${ok ? "ok" : "err"}">${statusText}</span>
+          <span class="badge ok">Token: ${esc(tok)}</span>
           <span class="badge ok">Score ${esc(p.score)}/100 · ${esc(p.tier)}</span>
           <span class="badge ${p.stepsOk ? "ok" : "warn"}">Steps ${p.stepsOk ? "≥8k" : "<8k"}</span>
           <span class="badge ${p.activeOk ? "ok" : "warn"}">Active ${p.activeOk ? "≥35m" : "<35m"}</span>
           <span class="badge ${p.sleepOk ? "ok" : "warn"}">Sleep ${p.sleepOk ? "≥7h" : "<7h"}</span>
           <span class="badge ${p.bpFlag === "Optimal" ? "ok" : "warn"}">BP: ${esc(p.bpFlag || "none")}</span>
         </div>`;
-      qrCheckins.unshift({ date: p.date || new Date().toISOString().slice(0,10), score: p.score, tier: p.tier, bpFlag: p.bpFlag || "none", digest: p.digest || "", ok });
+      qrCheckins.unshift({ date: p.date || new Date().toISOString().slice(0,10), tok, score: p.score, tier: p.tier, bpFlag: p.bpFlag || "none", ok, label: statusText });
       localStorage.setItem("pod_qr_checkins", JSON.stringify(qrCheckins.slice(0, 100)));
       renderQrTable();
     }
