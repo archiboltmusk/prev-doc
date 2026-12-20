@@ -1,0 +1,25 @@
+name: PREV Doc Smoke Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: |
+          python3 - << 'PY'
+          from app.main import app
+          paths = app.openapi()["paths"]
+          assert "/api/sync/{room_id}" in paths
+          assert "/api/sync/{room_id}/revisions" in paths
+          assert "/api/sync/{room_id}/rollback/{target_rev}" in paths
+          print("CI_OPENAPI_OK")
+          PY
