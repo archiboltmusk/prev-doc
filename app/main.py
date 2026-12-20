@@ -1,8 +1,9 @@
+import os
 import secrets
 from datetime import date
 from pathlib import Path
 from typing import Optional
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
@@ -124,7 +125,16 @@ def serve_admin_console():
 
 
 @app.get("/api/admin/overview")
-def admin_overview(db: Session = Depends(get_db)):
+def admin_overview(
+    token: Optional[str] = None,
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+    db: Session = Depends(get_db),
+):
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if expected:
+        provided = (x_admin_token or token or "").strip()
+        if not secrets.compare_digest(provided, expected):
+            raise HTTPException(status_code=401, detail="Invalid or missing admin token")
     waitlist = db.query(WaitlistSignup).order_by(WaitlistSignup.id.desc()).limit(25).all()
     waitlist_total = db.query(WaitlistSignup).count()
     doctors_total = db.query(DoctorProfile).count()

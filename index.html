@@ -3,677 +3,258 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050608" />
   <title>PREV Doc — The Credential &amp; Skill Club for Doctors</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
     :root {
-      --bg: #08080b;
-      --surface: #111116;
-      --surface-2: #181820;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f4f4f6;
-      --muted: #9898a6;
-      --gold: #e4c17a;
-      --gold-dim: rgba(228, 193, 122, 0.14);
-      --ice: #63b3ed;
-      --ice-dim: rgba(99, 179, 237, 0.14);
+      --bg: #050608;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass: linear-gradient(155deg, rgba(255,255,255,0.095) 0%, rgba(255,255,255,0.028) 48%, rgba(255,255,255,0.05) 100%);
+      --stroke: rgba(255,255,255,0.13);
+      --cyan: #67e8f9;
+      --iris: #a5b4fc;
       --emerald: #4ade80;
-      --radius: 20px;
+      --emerald-soft: rgba(74, 222, 128, 0.14);
+      --gold: #fcd34d;
+      --gold-dim: rgba(252, 211, 77, 0.12);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      line-height: 1.6;
+      color: var(--ink);
+      font-family: var(--font);
+      line-height: 1.55;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
-
-    /* Subtle ambient background */
-    .bg-glow {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(circle at 18% 12%, rgba(228, 193, 122, 0.08), transparent 40%),
-        radial-gradient(circle at 82% 22%, rgba(99, 179, 237, 0.07), transparent 42%);
+    a { color: inherit; text-decoration: none; }
+    .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.36; will-change: transform; }
+    .orb-1 { width: 54vw; height: 54vw; max-width: 720px; max-height: 720px; top: -22vh; left: -12vw; background: radial-gradient(circle, rgba(165,180,252,0.4), transparent 70%); }
+    .orb-2 { width: 48vw; height: 48vw; max-width: 640px; max-height: 640px; top: 18vh; right: -14vw; background: radial-gradient(circle, rgba(103,232,249,0.34), transparent 70%); }
+    .orb-3 { width: 44vw; height: 44vw; max-width: 580px; max-height: 580px; bottom: -22vh; left: 26vw; background: radial-gradient(circle, rgba(74,222,128,0.22), transparent 70%); }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.026) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.026) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 70% at 50% 22%, #000 10%, transparent 82%);
     }
-
-    .container {
+    .glass {
       position: relative;
-      z-index: 1;
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 0 24px;
+      background: var(--glass);
+      border: 1px solid var(--stroke);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(255,255,255,0.05), 0 22px 56px rgba(0,0,0,0.5);
+      overflow: hidden;
     }
-
-    /* Navbar */
+    .glass::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.14), transparent 62%);
+      opacity: var(--glint, 0); transition: opacity 0.3s var(--ease);
+    }
     header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: rgba(8, 8, 11, 0.78);
-      border-bottom: 1px solid var(--border);
+      position: fixed; top: 16px; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
     }
-
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 72px;
+    .dock {
+      pointer-events: auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 7px 8px 7px 14px; border-radius: 999px;
+      background: rgba(14,17,23,0.62); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(32px) saturate(190%); -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 18px 44px rgba(0,0,0,0.55);
+      max-width: 920px; width: 100%;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 800;
-      font-size: 1.25rem;
-      letter-spacing: -0.03em;
-    }
-
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.94rem; letter-spacing: -0.02em; }
     .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--gold), #b98b3c);
-      color: #09090b;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 0.95rem;
-      box-shadow: 0 0 20px rgba(228, 193, 122, 0.25);
+      width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 0.66rem; font-weight: 800; color: #050608;
+      background: linear-gradient(160deg, #fff, #c8d2e1);
     }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-
-    .nav-links a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      transition: color 0.2s;
-    }
-
-    .nav-links a:hover {
-      color: var(--text);
-    }
-
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); padding: 7px 12px; border-radius: 999px; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.09); }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 20px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      border: none;
-      text-decoration: none;
-      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; border: 1px solid transparent; transition: transform 0.2s var(--ease);
     }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
-      background: linear-gradient(135deg, #f3d799, var(--gold));
-      color: #0b0b0e;
-      box-shadow: 0 6px 24px rgba(228, 193, 122, 0.22);
+      background: linear-gradient(180deg, #fff 0%, #dbe4f0 100%);
+      color: #050608;
+      box-shadow: inset 0 1px 0 #fff, 0 10px 28px rgba(255,255,255,0.14);
     }
-
-    .btn-primary:hover {
-      box-shadow: 0 10px 30px rgba(228, 193, 122, 0.34);
-    }
-
     .btn-ghost {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
+      background: rgba(255,255,255,0.07);
+      color: var(--ink);
+      border-color: rgba(255,255,255,0.16);
     }
-
-    .btn-ghost:hover {
-      background: #20202b;
-    }
-
-    /* Hero */
+    .container { position: relative; z-index: 2; max-width: 1140px; margin: 0 auto; padding: 0 22px; }
     .hero {
-      padding: 84px 0 64px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 48px;
-      align-items: center;
+      padding: 128px 0 72px;
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 42px; align-items: center;
     }
-
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--gold-dim);
-      border: 1px solid rgba(228, 193, 122, 0.3);
-      color: var(--gold);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 22px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 13px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--ink-2); font-family: var(--mono); font-size: 0.68rem;
+      letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 22px;
     }
-
-    .eyebrow-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 8px var(--gold);
-    }
-
-    h1 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: clamp(2.5rem, 4.8vw, 3.85rem);
-      line-height: 1.06;
-      letter-spacing: -0.04em;
-      font-weight: 800;
-      margin-bottom: 20px;
-    }
-
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    h1 { font-size: clamp(2.5rem, 5vw, 4.1rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 700; margin-bottom: 18px; }
     h1 .accent {
-      background: linear-gradient(120deg, #fff5dc 0%, var(--gold) 55%, #b88a36 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      background: linear-gradient(96deg, #e0e7ff 0%, #67e8f9 48%, #a5b4fc 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
     }
+    .hero-sub { color: var(--ink-2); font-size: 1.05rem; max-width: 500px; margin-bottom: 28px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+    .trust-strip { display: flex; flex-wrap: wrap; gap: 18px; color: var(--ink-3); font-family: var(--mono); font-size: 0.72rem; }
+    .trust-item span { color: var(--emerald); font-weight: 700; }
 
-    .hero-sub {
-      color: var(--muted);
-      font-size: 1.08rem;
-      max-width: 520px;
-      margin-bottom: 32px;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 36px;
-    }
-
-    .trust-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      color: var(--muted);
-      font-size: 0.84rem;
-    }
-
-    .trust-item {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .trust-item span {
-      color: var(--emerald);
-      font-weight: 700;
-    }
-
-    /* CRED-style Hero Member Card */
-    .member-card {
-      position: relative;
-      background: linear-gradient(155deg, #1b1b24 0%, #0e0e13 65%, #161412 100%);
-      border: 1px solid rgba(228, 193, 122, 0.28);
-      border-radius: 26px;
-      padding: 28px;
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 22px;
-    }
-
-    .doc-id {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-    }
-
-    .doc-name {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-
+    .member-card { border-radius: 28px; padding: 26px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+    .doc-id { font-family: var(--mono); font-size: 0.68rem; color: var(--ink-3); letter-spacing: 0.08em; }
+    .doc-name { font-size: 1.15rem; font-weight: 600; margin-top: 4px; }
     .verified-pill {
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(74, 222, 128, 0.12);
-      border: 1px solid rgba(74, 222, 128, 0.3);
-      color: var(--emerald);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; background: var(--emerald-soft);
+      border: 1px solid rgba(74,222,128,0.34); color: var(--emerald);
+      font-family: var(--mono); font-size: 0.66rem; font-weight: 600;
     }
-
     .score-display {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: 18px 20px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      margin-bottom: 20px;
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 18px 20px; border-radius: 18px;
+      background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.1); margin-bottom: 16px;
     }
-
-    .score-num {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 3rem;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.04em;
-      color: var(--gold);
-    }
-
-    .score-meta {
-      text-align: right;
-    }
-
-    .score-tier {
-      font-weight: 700;
-      font-size: 0.95rem;
-      color: var(--text);
-    }
-
-    .score-pct {
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    .track-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
+    .score-num { font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--cyan); font-variant-numeric: tabular-nums; }
+    .score-meta { text-align: right; }
+    .score-tier { font-weight: 600; font-size: 0.94rem; }
+    .score-pct { font-size: 0.74rem; color: var(--ink-2); font-family: var(--mono); }
+    .track-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .track-btn {
-      text-align: left;
-      padding: 11px 13px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.2s;
+      text-align: left; padding: 12px 13px; border-radius: 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      color: var(--ink); cursor: pointer; transition: all 0.2s var(--ease);
     }
-
-    .track-btn.active,
-    .track-btn:hover {
-      border-color: var(--gold);
-      background: var(--gold-dim);
-    }
-
-    .track-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      display: block;
-    }
-
-    .track-val {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.92rem;
-      font-weight: 600;
-    }
-
+    .track-btn.active, .track-btn:hover { border-color: var(--cyan); background: rgba(103,232,249,0.1); }
+    .track-label { font-family: var(--mono); font-size: 0.66rem; color: var(--ink-3); display: block; margin-bottom: 3px; }
+    .track-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 600; }
     .card-alert {
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--ice-dim);
-      border: 1px solid rgba(99, 179, 237, 0.26);
-      font-size: 0.82rem;
-      color: #cfe8fc;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(165,180,252,0.12); border: 1px solid rgba(165,180,252,0.28);
+      font-size: 0.82rem; color: #e0e7ff;
     }
 
-    .card-alert strong {
-      color: var(--ice);
-    }
-
-    /* Section headings */
-    section {
-      padding: 72px 0;
-    }
-
-    .section-head {
-      max-width: 640px;
-      margin-bottom: 40px;
-    }
-
-    .section-kicker {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.76rem;
-      color: var(--gold);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    h2 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: clamp(1.8rem, 3.2vw, 2.5rem);
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin-bottom: 12px;
-    }
-
-    .section-desc {
-      color: var(--muted);
-      font-size: 1rem;
-    }
-
-    /* Bento Grid */
-    .bento {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-    }
-
-    .bento-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      transition: border-color 0.25s, transform 0.25s;
-    }
-
-    .bento-card:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
-
-    .bento-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      color: var(--gold);
-      margin-bottom: 14px;
-    }
-
-    .bento-card h3 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 1.28rem;
-      margin-bottom: 10px;
-      letter-spacing: -0.02em;
-    }
-
-    .bento-card p {
-      color: var(--muted);
-      font-size: 0.94rem;
-      margin-bottom: 18px;
-    }
-
-    .pill-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    section { padding: 70px 0; }
+    .section-head { max-width: 620px; margin-bottom: 34px; }
+    .section-kicker { font-family: var(--mono); font-size: 0.68rem; color: var(--cyan); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 10px; }
+    h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); letter-spacing: -0.04em; line-height: 1.06; margin-bottom: 10px; }
+    .section-desc { color: var(--ink-2); font-size: 0.98rem; }
+    .bento { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .bento-card { border-radius: 26px; padding: 26px; transition: transform 0.25s var(--ease); }
+    .bento-card:hover { transform: translateY(-2px); }
+    .bento-num { font-family: var(--mono); font-size: 0.68rem; color: var(--ink-3); letter-spacing: 0.1em; margin-bottom: 12px; }
+    .bento-card h3 { font-size: 1.24rem; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .bento-card p { color: var(--ink-2); font-size: 0.9rem; margin-bottom: 16px; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 7px; }
     .pill {
-      font-size: 0.76rem;
-      font-family: 'JetBrains Mono', monospace;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #d4d4de;
+      font-size: 0.72rem; font-family: var(--mono); padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--ink-2);
     }
 
-    /* Interactive Simulator */
     .sim-box {
-      background: linear-gradient(160deg, var(--surface), #0d0d12);
-      border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 36px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 36px;
-      align-items: center;
+      border-radius: 28px; padding: 32px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center;
     }
-
-    .check-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
+    .check-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .cred-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px 15px; border-radius: 14px;
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer; user-select: none; transition: all 0.2s var(--ease);
     }
-
-    .cred-toggle.active {
-      border-color: var(--gold);
-      background: var(--gold-dim);
-    }
-
-    .cred-toggle input {
-      display: none;
-    }
-
-    .cred-name {
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .cred-pts {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      color: var(--gold);
-    }
-
+    .cred-toggle.active { border-color: var(--cyan); background: rgba(103,232,249,0.1); }
+    .cred-toggle input { display: none; }
+    .cred-name { font-size: 0.86rem; font-weight: 500; }
+    .cred-pts { font-family: var(--mono); font-size: 0.76rem; color: var(--cyan); }
     .sim-result {
-      padding: 28px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      text-align: center;
+      padding: 26px; border-radius: 22px; background: rgba(0,0,0,0.34);
+      border: 1px solid rgba(255,255,255,0.1); text-align: center;
     }
-
-    .sim-score {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 4rem;
-      font-weight: 800;
-      line-height: 1;
-      color: var(--gold);
-      margin: 10px 0 6px;
-    }
-
+    .sim-score { font-size: 3.8rem; font-weight: 700; line-height: 1; color: var(--cyan); margin: 8px 0 8px; font-variant-numeric: tabular-nums; }
     .sim-tier-badge {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--gold-dim);
-      color: var(--gold);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      font-weight: 600;
-      margin-bottom: 16px;
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(103,232,249,0.12); border: 1px solid rgba(103,232,249,0.3);
+      color: var(--cyan); font-family: var(--mono); font-size: 0.72rem; font-weight: 600; margin-bottom: 14px;
     }
+    .sim-perks { text-align: left; font-size: 0.84rem; color: var(--ink-2); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; }
+    .sim-perks li { list-style: none; margin-bottom: 7px; }
+    .sim-perks li::before { content: "✓ "; color: var(--emerald); font-weight: 700; }
 
-    .sim-perks {
-      text-align: left;
-      font-size: 0.86rem;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
-      padding-top: 16px;
-    }
-
-    .sim-perks li {
-      list-style: none;
-      margin-bottom: 8px;
-    }
-
-    .sim-perks li::before {
-      content: "✓ ";
-      color: var(--emerald);
-      font-weight: 700;
-    }
-
-    /* Waitlist CTA */
-    .cta-box {
-      text-align: center;
-      background: radial-gradient(circle at top, rgba(228, 193, 122, 0.12), transparent 65%), var(--surface);
-      border: 1px solid rgba(228, 193, 122, 0.25);
-      border-radius: 28px;
-      padding: 56px 28px;
-    }
-
-    .cta-box h2 {
-      max-width: 560px;
-      margin: 0 auto 12px;
-    }
-
-    .cta-box p {
-      color: var(--muted);
-      max-width: 480px;
-      margin: 0 auto 28px;
-    }
-
-    .waitlist-form {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      max-width: 580px;
-      margin: 0 auto;
-    }
-
+    .cta-box { text-align: center; border-radius: 30px; padding: 48px 28px; }
+    .cta-box h2 { max-width: 560px; margin: 0 auto 12px; }
+    .cta-box p { color: var(--ink-2); max-width: 480px; margin: 0 auto 24px; }
+    .waitlist-form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 600px; margin: 0 auto; }
     .waitlist-form input {
-      flex: 1 1 200px;
-      padding: 13px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: #0b0b0f;
-      color: var(--text);
-      font-size: 0.92rem;
-      outline: none;
+      flex: 1 1 200px; padding: 12px 16px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.36);
+      color: var(--ink); font-size: 0.9rem; outline: none;
     }
-
-    .waitlist-form input:focus {
-      border-color: var(--gold);
-    }
-
-    .form-msg {
-      margin-top: 14px;
-      font-size: 0.86rem;
-      color: var(--emerald);
-      min-height: 20px;
-    }
+    .waitlist-form input:focus { border-color: var(--cyan); }
+    .form-msg { margin-top: 14px; font-size: 0.84rem; color: var(--emerald); min-height: 20px; }
 
     footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 0;
-      color: var(--muted);
-      font-size: 0.84rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 16px;
+      padding: 28px 0 42px; color: var(--ink-3); font-family: var(--mono); font-size: 0.72rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
     }
-
     @media (max-width: 900px) {
-      .hero,
-      .sim-box,
-      .bento {
-        grid-template-columns: 1fr;
-      }
-
-      .nav-links {
-        display: none;
-      }
+      .hero, .sim-box, .bento { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
     }
-
     @media (max-width: 560px) {
-      .check-grid,
-      .track-tabs {
-        grid-template-columns: 1fr;
-      }
+      .check-grid, .track-tabs { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-glow"></div>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grid-bg" aria-hidden="true"></div>
 
   <header>
-    <div class="container nav">
-      <a href="#" class="brand">
-        <div class="brand-mark">SD</div>
+    <div class="dock">
+      <a href="/prev" class="brand">
+        <span class="brand-mark">PV</span>
         <span>PREV Doc</span>
       </a>
       <nav class="nav-links">
+        <a href="/prev">PREV</a>
         <a href="#pillars">Platform</a>
-        <a href="#medalerts">MedAlerts</a>
-        <a href="#simulator">Score Simulator</a>
-        <a href="#perks">Club Perks</a>
+        <a href="#simulator">Simulator</a>
+        <a href="/desk">Desk</a>
+        <a href="/pass">Pass</a>
       </nav>
-      <a href="#waitlist" class="btn btn-primary">Claim Invite</a>
+      <a href="#waitlist" class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;">Claim Invite</a>
     </div>
   </header>
 
   <main class="container">
-    <!-- Hero -->
     <section class="hero">
       <div>
-        <div class="eyebrow">
-          <span class="eyebrow-dot"></span>
-          Invite-Only Club for Verified Doctors
-        </div>
-        <h1>
-          Your medical skills deserve a <span class="accent">credit score.</span>
-        </h1>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Invite-Only Club for Verified Doctors</div>
+        <h1>Your medical skills deserve a <span class="accent">credit score.</span></h1>
         <p class="hero-sub">
           Manage every certificate in one vault, earn a verified Skillwise Rank, receive zero-noise MedAlerts for degrees and vacancies, and unlock health, gear, and locum perks.
         </p>
@@ -684,12 +265,11 @@
         <div class="trust-strip">
           <div class="trust-item"><span>✓</span> NMR &amp; ABDM HPR Verified</div>
           <div class="trust-item"><span>✓</span> Powered by MedAlerts</div>
-          <div class="trust-item"><span>✓</span> Zero-Spam Career Radar</div>
+          <div class="trust-item"><span>✓</span> Zero-Spam Radar</div>
         </div>
       </div>
 
-      <!-- Interactive Hero Card -->
-      <div class="member-card">
+      <div class="member-card glass">
         <div class="card-top">
           <div>
             <div class="doc-id">NMR ID • WB-2024-88412</div>
@@ -700,7 +280,7 @@
 
         <div class="score-display">
           <div>
-            <div style="font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">PREV Doc Score</div>
+            <div style="font-family:var(--mono);font-size:0.66rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.08em;">PREV Doc Score</div>
             <div class="score-num" id="heroScore">784</div>
           </div>
           <div class="score-meta">
@@ -734,62 +314,47 @@
       </div>
     </section>
 
-    <!-- 4 Pillars -->
     <section id="pillars">
       <div class="section-head">
         <div class="section-kicker">01 / Architecture</div>
         <h2>Everything doctors scatter across folders, unified into one club.</h2>
-        <p class="section-desc">
-          Built like CRED for clinicians: verify once, track your real skill percentile, and let high-value opportunities come to you.
-        </p>
+        <p class="section-desc">Verify once, track your real skill percentile, and let high-value opportunities come to you.</p>
       </div>
-
       <div class="bento">
-        <div class="bento-card">
+        <div class="bento-card glass">
           <div class="bento-num">01 / VAULT &amp; LOGBOOK</div>
           <h3>OCR Certificate Wallet + QR Logbook</h3>
-          <p>
-            Upload MBBS/PG degrees, State Council renewals, bond NOCs, and BLS/ACLS cards once. Log hands-on procedures and get 3-second consultant QR sign-offs.
-          </p>
+          <p>Upload MBBS/PG degrees, State Council renewals, bond NOCs, and BLS/ACLS cards once. Log hands-on procedures and get 3-second consultant QR sign-offs.</p>
           <div class="pill-list">
             <span class="pill">NMR / HPR Sync</span>
             <span class="pill">Auto-Expiry OCR</span>
             <span class="pill">QR Procedure Proof</span>
           </div>
         </div>
-
-        <div class="bento-card">
+        <div class="bento-card glass">
           <div class="bento-num">02 / SKILLWISE RANK</div>
           <h3>0–900 Specialty-Normalized Score</h3>
-          <p>
-            Stop competing on generic CVs. Earn a live percentile across Emergency, Procedural, Compliance, and Academic tracks with built-in decay and anti-gaming rules.
-          </p>
+          <p>Earn a live percentile across Emergency, Procedural, Compliance, and Academic tracks with built-in decay and anti-gaming rules.</p>
           <div class="pill-list">
             <span class="pill">4-Track Weighting</span>
             <span class="pill">Next +25 Pt Path</span>
             <span class="pill">Zero Paper-Gaming</span>
           </div>
         </div>
-
-        <div class="bento-card" id="medalerts">
+        <div class="bento-card glass" id="medalerts">
           <div class="bento-num">03 / MEDALERTS RADAR</div>
           <h3>Zero-Noise Alerts &amp; Career ROI</h3>
-          <p>
-            MedAlerts lives inside PREV Doc—firing T-60/T-30/T-7 license reminders, two-tap Gap-to-CME bookings, and Medical Officer / fellowship postings with Bond ROI math.
-          </p>
+          <p>T-60/T-30/T-7 license reminders, two-tap Gap-to-CME bookings, and Medical Officer / fellowship postings with Bond ROI math.</p>
           <div class="pill-list">
             <span class="pill">MO &amp; JR/SR Feed</span>
             <span class="pill">Gap-to-CME</span>
             <span class="pill">Bond ROI Cards</span>
           </div>
         </div>
-
-        <div class="bento-card" id="perks">
+        <div class="bento-card glass" id="perks">
           <div class="bento-num">04 / PERKS, LOCUM &amp; TAX</div>
           <h3>Unlocked Health Offers &amp; Shifts</h3>
-          <p>
-            Higher PREV Doc tiers unlock lower indemnity premiums, preventive health panels for your family, skill-gated ICU/ER locum shifts, and Section 44ADA tax tools.
-          </p>
+          <p>Higher tiers unlock lower indemnity premiums, preventive health panels for your family, skill-gated ICU/ER locum shifts, and Section 44ADA tax tools.</p>
           <div class="pill-list">
             <span class="pill">Indemnity Discounts</span>
             <span class="pill">Skill-Gated Shifts</span>
@@ -799,17 +364,13 @@
       </div>
     </section>
 
-    <!-- Interactive Simulator -->
     <section id="simulator">
       <div class="section-head">
         <div class="section-kicker">02 / Skillwise Simulator</div>
         <h2>See what unlocks your next tier.</h2>
-        <p class="section-desc">
-          Toggle your current verified credentials to preview your live PREV Doc Score and the perks unlocked at each level.
-        </p>
+        <p class="section-desc">Toggle your verified credentials to preview your live PREV Doc Score and unlocked perks.</p>
       </div>
-
-      <div class="sim-box">
+      <div class="sim-box glass">
         <div class="check-grid">
           <label class="cred-toggle active">
             <input type="checkbox" checked data-pts="420" />
@@ -844,26 +405,23 @@
         </div>
 
         <div class="sim-result">
-          <div style="font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">Projected Score</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.08em;">Projected Score</div>
           <div class="sim-score" id="simScore">650</div>
-          <div class="sim-tier-badge" id="simTier">Specialist Tier • Top 28%</div>
+          <div class="sim-tier-badge" id="simTier">Consultant Tier • Top 18%</div>
           <ul class="sim-perks" id="simPerks">
-            <li>MedAlerts MO &amp; Fellowship Radar</li>
-            <li>15% Off Annual Preventive Health Panel</li>
-            <li>Standard Locum Shift Access</li>
+            <li>MedAlerts Fellowship &amp; Bond ROI Feed</li>
+            <li>20% Off Indemnity &amp; Family Health Panels</li>
+            <li>Verified Locum Shift Access + Escrow Pay</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- Waitlist -->
     <section id="waitlist">
-      <div class="cta-box">
+      <div class="cta-box glass">
         <div class="section-kicker">03 / Early Access</div>
         <h2>Claim your PREV Doc founding profile.</h2>
-        <p>
-          Join the first cohort of Indian doctors. Founding members get lifetime Vault storage and priority MedAlerts access.
-        </p>
+        <p>Join the first cohort of Indian doctors. Founding members get lifetime Vault storage and priority MedAlerts access.</p>
         <form class="waitlist-form" id="waitlistForm">
           <input type="email" id="waitEmail" placeholder="doctor@hospital.org" required />
           <input type="text" id="waitReg" placeholder="SMC / NMR Reg No. (optional)" />
@@ -875,16 +433,24 @@
   </main>
 
   <footer class="container">
-    <div><strong>PREV Doc</strong> — Credential Vault, Skillwise Rank &amp; MedAlerts</div>
+    <div><strong>PREV Doc</strong> • Verified by MedLedger</div>
     <div>Built for Verified Clinicians • India</div>
   </footer>
 
   <script>
-    // Hero card interactive track switcher
+    document.querySelectorAll('.glass').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        el.style.setProperty('--my', `${e.clientY - r.top}px`);
+        el.style.setProperty('--glint', '1');
+      });
+      el.addEventListener('pointerleave', () => el.style.setProperty('--glint', '0'));
+    });
+
     const trackBtns = document.querySelectorAll('.track-btn');
     const heroPct = document.getElementById('heroPct');
     const heroAlert = document.getElementById('heroAlert');
-
     trackBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         trackBtns.forEach((b) => b.classList.remove('active'));
@@ -894,12 +460,10 @@
       });
     });
 
-    // Interactive Score Simulator
     const toggles = document.querySelectorAll('.cred-toggle');
     const simScore = document.getElementById('simScore');
     const simTier = document.getElementById('simTier');
     const simPerks = document.getElementById('simPerks');
-
     function updateSim() {
       let total = 0;
       toggles.forEach((label) => {
@@ -911,43 +475,24 @@
           label.classList.remove('active');
         }
       });
-
       simScore.textContent = total;
-
       if (total >= 800) {
         simTier.textContent = 'PREV Doc Tier • Top 5%';
-        simPerks.innerHTML = [
-          'Priority ICU/ER Locum Shifts (+20% Rate)',
-          '35% Off Professional Indemnity Insurance',
-          'Zero-Fee Clinic Equipment Credit Line',
-          'Full 44ADA Tax Shield + Gap-to-CME Concierge'
-        ].map((p) => `<li>${p}</li>`).join('');
+        simPerks.innerHTML = ['Priority ICU/ER Locum Shifts (+20% Rate)', '35% Off Professional Indemnity Insurance', 'Zero-Fee Clinic Equipment Credit Line', 'Full 44ADA Tax Shield + Gap-to-CME Concierge'].map((p) => `<li>${p}</li>`).join('');
       } else if (total >= 650) {
         simTier.textContent = 'Consultant Tier • Top 18%';
-        simPerks.innerHTML = [
-          'MedAlerts Fellowship &amp; Bond ROI Feed',
-          '20% Off Indemnity &amp; Family Health Panels',
-          'Verified Locum Shift Access + Escrow Pay'
-        ].map((p) => `<li>${p}</li>`).join('');
+        simPerks.innerHTML = ['MedAlerts Fellowship &amp; Bond ROI Feed', '20% Off Indemnity &amp; Family Health Panels', 'Verified Locum Shift Access + Escrow Pay'].map((p) => `<li>${p}</li>`).join('');
       } else if (total >= 420) {
         simTier.textContent = 'Resident Tier • Top 45%';
-        simPerks.innerHTML = [
-          'OCR Certificate Vault + Expiry Alerts',
-          'MedAlerts MO Vacancy &amp; Exam Radar',
-          'Subsidized BLS/ACLS &amp; CME Workshops'
-        ].map((p) => `<li>${p}</li>`).join('');
+        simPerks.innerHTML = ['OCR Certificate Vault + Expiry Alerts', 'MedAlerts MO Vacancy &amp; Exam Radar', 'Subsidized BLS/ACLS &amp; CME Workshops'].map((p) => `<li>${p}</li>`).join('');
       } else {
         simTier.textContent = 'Unverified • Sync NMR';
         simPerks.innerHTML = '<li>Verify NMR/HPR ID to unlock club perks</li>';
       }
     }
-
-    toggles.forEach((label) => {
-      label.querySelector('input').addEventListener('change', updateSim);
-    });
+    toggles.forEach((label) => label.querySelector('input').addEventListener('change', updateSim));
     updateSim();
 
-    // Waitlist form (API-backed with static GitHub Pages fallback)
     document.getElementById('waitlistForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('waitEmail').value.trim();
@@ -957,13 +502,11 @@
         const res = await fetch('/api/waitlist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, reg_no: regNo || null })
+          body: JSON.stringify({ email, reg_no: regNo || null, tier: 'doctor' })
         });
-        if (res.ok) {
-          msg.textContent = `Invite request saved for ${email}. Check your inbox for NMR verification.`;
-        } else {
-          msg.textContent = `Invite request queued for ${email}. Check your inbox for early NMR verification.`;
-        }
+        msg.textContent = res.ok
+          ? `Invite request saved for ${email}. Check your inbox for NMR verification.`
+          : `Invite request queued for ${email}. Check your inbox for early NMR verification.`;
       } catch {
         msg.textContent = `Invite request queued for ${email}. Check your inbox for early NMR verification.`;
       }
