@@ -3,313 +3,853 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050608" />
   <title>PREV — Train First. Stay Out of the Bed.</title>
-  <meta name="description" content="Fitness-first preventive health connecting daily training, baselines, neighborhood pods, doctors, and verified prescriptions." />
+  <meta name="description" content="Fitness-first preventive health connecting daily training, baselines, neighborhood pods, verified doctors, and tamper-proof prescriptions." />
+  <meta property="og:title" content="PREV — Train First. Stay Out of the Bed." />
+  <meta property="og:description" content="Three focused apps. One chain of trust. Evidence-based preventive pods in India." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PREV — Train First. Stay Out of the Bed." />
+  <meta name="twitter:description" content="Fitness-first preventive health connecting daily training, baselines, neighborhood pods, verified doctors, and tamper-proof prescriptions." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "PREV",
+    "description": "Evidence-based preventive healthcare pods and software suite connecting PREV Pass, PREV Doc, and PREV Desk."
+  }
+  </script>
   <style>
     :root {
-      --bg: #090b0e;
-      --surface: #11151b;
-      --surface-2: #161b22;
-      --border: #232a35;
-      --text: #f5f7fa;
-      --muted: #8f9aa8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --ok-soft: rgba(34, 197, 94, 0.14);
-      --err: #ef4444;
-      --err-soft: rgba(239, 68, 68, 0.14);
-      --radius: 14px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #050608;
+      --bg-elev: #0a0d12;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass-fill: linear-gradient(155deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.055) 100%);
+      --glass-fill-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.045) 55%, rgba(255, 255, 255, 0.08) 100%);
+      --glass-stroke: rgba(255, 255, 255, 0.13);
+      --glass-spec: rgba(255, 255, 255, 0.28);
+      --cyan: #67e8f9;
+      --emerald: #4ade80;
+      --iris: #a5b4fc;
+      --amber: #fcd34d;
+      --err: #fb7185;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     html, body {
       margin: 0;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       font-family: var(--font);
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: 1px solid var(--border);
-      background: rgba(9, 11, 14, 0.88);
-      backdrop-filter: blur(12px);
+
+    /* Ambient optical caustics (Liquid Glass backdrop field) */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
     }
-    .nav {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 16px 22px;
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.42;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 58vw;
+      height: 58vw;
+      max-width: 780px;
+      max-height: 780px;
+      top: -22vh;
+      left: -12vw;
+      background: radial-gradient(circle, rgba(103, 232, 249, 0.42), rgba(56, 189, 248, 0.08) 58%, transparent 72%);
+      animation: drift1 22s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 700px;
+      max-height: 700px;
+      top: 10vh;
+      right: -14vw;
+      background: radial-gradient(circle, rgba(165, 180, 252, 0.36), rgba(99, 102, 241, 0.08) 58%, transparent 72%);
+      animation: drift2 26s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 640px;
+      max-height: 640px;
+      bottom: -24vh;
+      left: 26vw;
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.24), rgba(16, 185, 129, 0.04) 58%, transparent 72%);
+      animation: drift3 24s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(6vw, 8vh, 0) scale(1.08); }
+    }
+    @keyframes drift2 {
+      0% { transform: translate3d(0, 0, 0) scale(1.04); }
+      100% { transform: translate3d(-7vw, 10vh, 0) scale(0.95); }
+    }
+    @keyframes drift3 {
+      0% { transform: translate3d(0, 0, 0) scale(0.96); }
+      100% { transform: translate3d(5vw, -6vh, 0) scale(1.1); }
+    }
+
+    /* Subtle graphic-designer grain & faint technical grid */
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 10%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 10%, transparent 80%);
+    }
+
+    /* Liquid Glass primitive with pointer-tracked specular refraction */
+    .glass {
+      position: relative;
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-stroke);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 60px rgba(0, 0, 0, 0.48),
+        0 1px 2px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.16),
+        rgba(255, 255, 255, 0.03) 34%,
+        transparent 62%
+      );
+      opacity: var(--glint, 0);
+      transition: opacity 0.35s var(--ease-spring);
+    }
+    .glass:hover::before { --glint: 1; }
+    .glass::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.34), rgba(255,255,255,0.04) 38%, rgba(255,255,255,0.02) 68%, rgba(103,232,249,0.22));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.7;
+    }
+
+    /* Crosshair registration ticks (editorial graphic-design detail) */
+    .tick {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      opacity: 0.35;
+      z-index: 3;
+    }
+    .tick::before, .tick::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+    }
+    .tick::before { width: 9px; height: 1px; top: 4px; left: 0; }
+    .tick::after { width: 1px; height: 9px; left: 4px; top: 0; }
+    .tick.tl { top: 14px; left: 14px; }
+    .tick.tr { top: 14px; right: 14px; }
+
+    /* Floating Liquid Glass Pill Dock */
+    header {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 20px;
+      padding: 7px 8px 7px 14px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 18px 44px rgba(0, 0, 0, 0.55);
+      max-width: 720px;
+      width: 100%;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-weight: 800;
-      font-size: 1.05rem;
+      font-weight: 700;
+      font-size: 0.94rem;
       letter-spacing: -0.02em;
     }
     .mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--text);
-      color: var(--bg);
-      font-size: 0.72rem;
+      font-size: 0.66rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      color: #050608;
+      background: linear-gradient(160deg, #ffffff 0%, #c8d2e1 100%);
+      box-shadow: inset 0 1px 0 #fff, 0 2px 10px rgba(255,255,255,0.22);
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 18px;
-      font-size: 0.86rem;
-      color: var(--muted);
+      gap: 4px;
     }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta {
-      color: var(--bg) !important;
-      background: var(--text);
-      padding: 7px 14px;
+    .nav-links a {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      padding: 7px 13px;
       border-radius: 999px;
-      font-weight: 600;
+      transition: background 0.2s var(--ease-spring), color 0.2s var(--ease-spring);
     }
+    .nav-links a:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .nav-cta {
+      color: #050608 !important;
+      background: linear-gradient(180deg, #ffffff 0%, #dce3ee 100%) !important;
+      font-weight: 600 !important;
+      box-shadow: inset 0 1px 0 #fff, 0 4px 16px rgba(255,255,255,0.18);
+    }
+    .nav-cta:hover {
+      transform: translateY(-0.5px);
+      background: #fff !important;
+    }
+
     main {
-      max-width: 1080px;
+      position: relative;
+      z-index: 2;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 0 22px;
     }
+
+    /* Hero */
     .hero {
-      padding: 84px 0 64px;
-      max-width: 760px;
+      padding: 132px 0 72px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      align-items: center;
+      gap: 42px;
     }
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.06em;
+      gap: 9px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 6px 12px;
+      color: var(--ink-2);
+      padding: 7px 14px;
       border-radius: 999px;
       margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
-    .dot {
+    .pulse-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--ok);
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.65; }
     }
     h1 {
-      margin: 0 0 20px;
-      font-size: clamp(2.4rem, 6vw, 4.2rem);
-      line-height: 1.04;
-      letter-spacing: -0.04em;
-      font-weight: 800;
+      margin: 0 0 22px;
+      font-size: clamp(2.85rem, 6.2vw, 4.8rem);
+      line-height: 0.98;
+      letter-spacing: -0.048em;
+      font-weight: 700;
+    }
+    .chrome-text {
+      background: linear-gradient(180deg, #ffffff 10%, rgba(255, 255, 255, 0.58) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .tint-line {
+      background: linear-gradient(96deg, #e0f2fe 0%, #67e8f9 45%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
     .lead {
       margin: 0 0 32px;
-      font-size: clamp(1.02rem, 2vw, 1.2rem);
-      line-height: 1.55;
-      color: var(--muted);
-      max-width: 600px;
+      font-size: clamp(1rem, 1.8vw, 1.16rem);
+      line-height: 1.56;
+      color: var(--ink-2);
+      max-width: 500px;
+      letter-spacing: -0.01em;
     }
     .hero-actions {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
+      align-items: center;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 12px 20px;
-      border-radius: 10px;
-      font-size: 0.92rem;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-size: 0.9rem;
       font-weight: 600;
+      letter-spacing: -0.01em;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring), background 0.25s var(--ease-spring);
     }
-    .btn:hover { opacity: 0.9; }
-    .btn-primary {
-      background: var(--text);
-      color: var(--bg);
+    .btn:active { transform: scale(0.97); }
+    .btn-liquid-primary {
+      background: linear-gradient(180deg, #ffffff 0%, #dbe4f0 100%);
+      color: #050608;
+      box-shadow:
+        inset 0 1px 0 #fff,
+        0 10px 28px rgba(255, 255, 255, 0.14),
+        0 2px 6px rgba(0, 0, 0, 0.4);
     }
-    .btn-ghost {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border);
+    .btn-liquid-primary:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 0 #fff,
+        0 14px 36px rgba(103, 232, 249, 0.22),
+        0 4px 10px rgba(0, 0, 0, 0.45);
     }
-    section.block {
-      padding: 52px 0;
-      border-top: 1px solid var(--border);
+    .btn-liquid-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
-    .section-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 10px;
+    .btn-liquid-ghost:hover {
+      background: rgba(255, 255, 255, 0.11);
+      transform: translateY(-1px);
     }
-    h2 {
-      margin: 0 0 12px;
-      font-size: clamp(1.5rem, 3vw, 2.1rem);
-      letter-spacing: -0.03em;
+    .hero-meta {
+      margin-top: 28px;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
     }
-    .section-desc {
-      margin: 0 0 28px;
-      color: var(--muted);
-      max-width: 620px;
-      line-height: 1.5;
-      font-size: 0.96rem;
+    .hero-meta span strong {
+      color: var(--ink-2);
+      font-weight: 600;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+
+    /* 3D Interactive Liquid Glass Product Stage */
+    .stage-wrap {
+      perspective: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
     }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+    .stage {
+      width: 100%;
+      border-radius: 28px;
       padding: 24px;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      min-height: 410px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      position: relative;
+      z-index: 2;
+    }
+    .stage-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.34);
+      color: var(--emerald);
+      font-size: 0.65rem;
+    }
+    .stage-body {
+      position: relative;
+      z-index: 2;
+      margin: 18px 0;
+    }
+    .stage-panel {
+      display: none;
+      animation: panelIn 0.38s var(--ease-spring);
+    }
+    .stage-panel.active { display: block; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    .metric-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
       gap: 18px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .ring {
+      width: 78px;
+      height: 78px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .ring svg { width: 78px; height: 78px; transform: rotate(-90deg); }
+    .ring-val {
+      position: absolute;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-title {
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .metric-big {
+      font-size: 1.28rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+    .metric-sub {
+      font-size: 0.8rem;
+      color: var(--ink-2);
+    }
+    .chip-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .chip-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .chip-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .chip-val {
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .chip-val.ok { color: var(--emerald); }
+    .chip-val.cyan { color: var(--cyan); }
+    .chip-val.iris { color: var(--iris); }
+    .hash-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Segmented Liquid Glass switcher */
+    .switcher {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .sw-btn {
+      background: transparent;
+      border: 0;
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.25s var(--ease-spring), color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+    }
+    .sw-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Sections */
+    section.block {
+      padding: 78px 0;
+    }
+    .section-kicker {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      font-weight: 700;
+    }
+    .section-desc {
+      margin: 0 0 36px;
+      color: var(--ink-2);
+      max-width: 580px;
+      line-height: 1.56;
+      font-size: 1rem;
+    }
+
+    /* Asymmetric Apple Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .bento-card {
+      border-radius: 26px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+      transition: transform 0.32s var(--ease-spring);
+    }
+    .bento-card:hover { transform: translateY(-3px); }
+    .span-12 { grid-column: span 12; }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+
+    .bento-pass {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: center;
+      gap: 28px;
     }
     .card-tag {
       font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--accent);
-      margin-bottom: 8px;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 10px;
     }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 1.15rem;
-      letter-spacing: -0.02em;
-    }
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-    .card-link {
-      font-size: 0.85rem;
+    .bento-card h3 {
+      margin: 0 0 10px;
+      font-size: 1.55rem;
+      letter-spacing: -0.03em;
       font-weight: 600;
-      color: var(--text);
     }
+    .bento-card p {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 0.94rem;
+      line-height: 1.55;
+      max-width: 440px;
+    }
+    .card-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      width: fit-content;
+      transition: background 0.2s var(--ease-spring), transform 0.2s var(--ease-spring);
+    }
+    .card-action:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateX(2px);
+    }
+    .spark-panel {
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .spark-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      margin-bottom: 12px;
+    }
+    .spark-top strong { color: var(--emerald); }
+
+    /* Principles Strip */
     .principles {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
     }
     .principle {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+      border-radius: 22px;
+      padding: 22px;
+    }
+    .p-num {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      letter-spacing: 0.1em;
+      margin-bottom: 16px;
     }
     .principle strong {
       display: block;
-      margin-bottom: 6px;
-      font-size: 0.96rem;
+      margin-bottom: 8px;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
     }
     .principle span {
-      color: var(--muted);
+      color: var(--ink-2);
       font-size: 0.86rem;
-      line-height: 1.45;
+      line-height: 1.5;
     }
-    .waitlist-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      max-width: 580px;
+
+    /* Waitlist */
+    .waitlist-wrap {
+      border-radius: 30px;
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: center;
+      gap: 32px;
     }
     .waitlist-form {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 16px;
     }
     input[type="email"] {
       flex: 1;
       min-width: 220px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 999px;
+      padding: 13px 18px;
       font-size: 0.92rem;
       font-family: var(--font);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     input[type="email"]:focus {
-      outline: none;
-      border-color: var(--accent);
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.16);
     }
     .status {
       margin-top: 12px;
-      font-size: 0.85rem;
-      padding: 10px 12px;
-      border-radius: 8px;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 14px;
       display: none;
     }
     .status.ok {
       display: block;
-      background: var(--ok-soft);
-      border: 1px solid rgba(34, 197, 94, 0.4);
-      color: var(--ok);
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.38);
+      color: var(--emerald);
     }
     .status.err {
       display: block;
-      background: var(--err-soft);
-      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.38);
       color: var(--err);
     }
+
     footer {
-      border-top: 1px solid var(--border);
-      margin-top: 64px;
-      padding: 24px 22px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
+      position: relative;
+      z-index: 2;
+      max-width: 1140px;
+      margin: 40px auto 0;
+      padding: 28px 22px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
     }
-    @media (max-width: 640px) {
-      .hero { padding: 56px 0 44px; }
+    footer strong { color: var(--ink-2); }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      filter: blur(6px);
+      transition: opacity 0.72s var(--ease-spring), transform 0.72s var(--ease-spring), filter 0.72s var(--ease-spring);
+    }
+    .reveal.in {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 116px 0 48px;
+      }
+      .bento-pass { grid-template-columns: 1fr; }
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+      .principles { grid-template-columns: repeat(2, 1fr); }
+      .waitlist-wrap { grid-template-columns: 1fr; padding: 28px; }
+    }
+    @media (max-width: 600px) {
       .nav-links .hide-sm { display: none; }
+      .principles { grid-template-columns: 1fr; }
+      .chip-grid { grid-template-columns: 1fr; }
+      .dock { padding: 6px 6px 6px 12px; gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .pulse-dot { animation: none; }
+      .reveal { opacity: 1; transform: none; filter: none; transition: none; }
+      .stage { transition: none; }
     }
   </style>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
   <header>
-    <div class="nav">
+    <div class="dock">
       <a class="brand" href="/prev">
         <span class="mark">PV</span>
         <span>PREV</span>
       </a>
       <nav class="nav-links">
         <a class="hide-sm" href="#suite">Suite</a>
-        <a class="hide-sm" href="#how">Why PREV</a>
-        <a href="/desk">PREV Desk</a>
+        <a class="hide-sm" href="#system">System</a>
+        <a href="/desk">Desk</a>
         <a class="nav-cta" href="#join">Join</a>
       </nav>
     </div>
@@ -317,97 +857,342 @@
 
   <main>
     <section class="hero">
-      <div class="eyebrow"><span class="dot"></span>Evidence-Based Preventive Pods &bull; India</div>
-      <h1>Train first.<br />Stay out of the bed.</h1>
-      <p class="lead">
-        PREV connects your daily fitness, real baseline labs, neighborhood pods, verified doctors, and tamper-proof prescriptions in one calm system.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#join">Join Early Access</a>
-        <a class="btn btn-ghost" href="/desk">Open PREV Desk &rarr;</a>
+      <div class="reveal in">
+        <div class="eyebrow"><span class="pulse-dot"></span>Evidence-Based Preventive Pods &bull; India</div>
+        <h1>
+          <span class="chrome-text">Train first.</span><br />
+          <span class="tint-line">Stay out of<br />the bed.</span>
+        </h1>
+        <p class="lead">
+          PREV unifies daily training, verified baseline labs, neighborhood pods, doctors, and tamper-proof prescriptions inside one calm, cryptographic system.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-liquid-primary" href="#join">Join Early Access</a>
+          <a class="btn btn-liquid-ghost" href="/desk">Launch PREV Desk &rarr;</a>
+        </div>
+        <div class="hero-meta">
+          <span><strong>3</strong> focused apps</span>
+          <span><strong>0</strong> commission targets</span>
+          <span><strong>100%</strong> blinded PHI hashes</span>
+        </div>
+      </div>
+
+      <div class="stage-wrap reveal in">
+        <div class="stage glass" id="tilt-stage">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <div class="stage-head">
+            <span id="stage-label">01 / PREV PASS</span>
+            <span class="stage-badge" id="stage-badge">OFFLINE VERIFIED</span>
+          </div>
+
+          <div class="stage-body">
+            <div class="stage-panel active" data-panel="pass">
+              <div class="metric-row">
+                <div class="ring">
+                  <svg viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6" />
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="url(#gradCyan)" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="28" />
+                    <defs>
+                      <linearGradient id="gradCyan" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#67e8f9" />
+                        <stop offset="100%" stop-color="#4ade80" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="ring-val">87</div>
+                </div>
+                <div>
+                  <div class="metric-title">Readiness Baseline</div>
+                  <div class="metric-big">Train-Ready</div>
+                  <div class="metric-sub">Resting HR 56 &bull; Sleep 7h 42m &bull; Zone 2 cleared</div>
+                </div>
+              </div>
+              <div class="chip-grid">
+                <div class="chip-card">
+                  <div class="chip-label">BP Trend</div>
+                  <div class="chip-val ok">118 / 76</div>
+                </div>
+                <div class="chip-card">
+                  <div class="chip-label">HbA1c</div>
+                  <div class="chip-val cyan">5.3%</div>
+                </div>
+              </div>
+              <div class="hash-bar">
+                <span>RX VAULT &bull; SIGNED</span>
+                <span>0x9F3A...E41C</span>
+              </div>
+            </div>
+
+            <div class="stage-panel" data-panel="doc">
+              <div class="metric-row">
+                <div class="ring">
+                  <svg viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6" />
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="url(#gradIris)" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="19" />
+                    <defs>
+                      <linearGradient id="gradIris" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#a5b4fc" />
+                        <stop offset="100%" stop-color="#67e8f9" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="ring-val">91</div>
+                </div>
+                <div>
+                  <div class="metric-title">4-Track Skillwise Score</div>
+                  <div class="metric-big">Evidence Verified</div>
+                  <div class="metric-sub">Credential vault &bull; QR procedural logbook</div>
+                </div>
+              </div>
+              <div class="chip-grid">
+                <div class="chip-card">
+                  <div class="chip-label">Registry</div>
+                  <div class="chip-val iris">NMC Linked</div>
+                </div>
+                <div class="chip-card">
+                  <div class="chip-label">Alerts</div>
+                  <div class="chip-val ok">MedAlerts Live</div>
+                </div>
+              </div>
+              <div class="hash-bar">
+                <span>SIGNING KEY &bull; ED25519</span>
+                <span>ACTIVE POD-01</span>
+              </div>
+            </div>
+
+            <div class="stage-panel" data-panel="desk">
+              <div class="metric-row">
+                <div class="ring">
+                  <svg viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6" />
+                    <circle cx="40" cy="40" r="34" fill="none" stroke="url(#gradGreen)" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="12" />
+                    <defs>
+                      <linearGradient id="gradGreen" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#4ade80" />
+                        <stop offset="100%" stop-color="#67e8f9" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="ring-val">94%</div>
+                </div>
+                <div>
+                  <div class="metric-title">Counter &amp; Generic Swap</div>
+                  <div class="metric-big">Jan Aushadhi Ready</div>
+                  <div class="metric-sub">Atomic QR dispense &bull; H1/X register logged</div>
+                </div>
+              </div>
+              <div class="chip-grid">
+                <div class="chip-card">
+                  <div class="chip-label">Dispense</div>
+                  <div class="chip-val ok">Single-Use QR</div>
+                </div>
+                <div class="chip-card">
+                  <div class="chip-label">Claims</div>
+                  <div class="chip-val cyan">Packet Export</div>
+                </div>
+              </div>
+              <div class="hash-bar">
+                <span>REVOCATION SYNC</span>
+                <span>0.4s LATENCY</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-head">
+            <span>Verified by MedLedger</span>
+            <span>NO RAW PHI</span>
+          </div>
+        </div>
+
+        <div class="switcher" role="tablist" aria-label="Preview PREV apps">
+          <button class="sw-btn active" type="button" data-target="pass" data-label="01 / PREV PASS" data-badge="OFFLINE VERIFIED">Pass</button>
+          <button class="sw-btn" type="button" data-target="doc" data-label="02 / PREV DOC" data-badge="CREDENTIAL VAULT">Doc</button>
+          <button class="sw-btn" type="button" data-target="desk" data-label="03 / PREV DESK" data-badge="ATOMIC DISPENSE">Desk</button>
+        </div>
       </div>
     </section>
 
     <section class="block" id="suite">
-      <div class="section-label">The Ecosystem</div>
-      <h2>Three focused apps. One chain of trust.</h2>
-      <p class="section-desc">
-        Built for everyday consistency first — and clinically verified underneath when you need labs, a doctor, or a prescription filled.
-      </p>
-      <div class="grid-3">
-        <article class="card">
+      <div class="reveal">
+        <div class="section-kicker">The Ecosystem</div>
+        <h2>Three focused apps.<br /><span class="chrome-text">One chain of trust.</span></h2>
+        <p class="section-desc">
+          Designed for daily consistency first — and clinically verified underneath when you need labs, a doctor, or a prescription filled without friction.
+        </p>
+      </div>
+
+      <div class="bento">
+        <article class="bento-card glass span-12 bento-pass reveal">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
           <div>
-            <div class="card-tag">01 / PATIENT</div>
+            <div class="card-tag">01 / Patient Companion</div>
             <h3>PREV Pass</h3>
-            <p>Your fitness-first companion and offline Rx vault. Track habits and baselines, carry signed prescriptions, and share verified timelines when it matters.</p>
+            <p>
+              Your fitness-first companion and offline Rx vault. Track habits, sleep, and real lab baselines while carrying cryptographically signed prescriptions you control.
+            </p>
+            <div style="margin-top:20px;">
+              <span class="card-action">iOS &amp; Android Companion</span>
+            </div>
           </div>
-          <span class="card-link">iOS &amp; Android companion</span>
+          <div class="spark-panel">
+            <div class="spark-top">
+              <span>12-WEEK BASELINE DRIFT</span>
+              <strong>+18% VO2 / &minus;6 mmHg BP</strong>
+            </div>
+            <svg viewBox="0 0 360 96" width="100%" height="96" aria-hidden="true">
+              <defs>
+                <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(103,232,249,0.34)" />
+                  <stop offset="100%" stop-color="rgba(103,232,249,0)" />
+                </linearGradient>
+              </defs>
+              <path d="M0,76 C45,70 72,62 110,58 C148,54 176,42 220,38 C264,34 300,18 360,14 L360,96 L0,96 Z" fill="url(#areaFill)" />
+              <path d="M0,76 C45,70 72,62 110,58 C148,54 176,42 220,38 C264,34 300,18 360,14" fill="none" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="360" cy="14" r="4" fill="#4ade80" />
+            </svg>
+          </div>
         </article>
 
-        <article class="card">
+        <article class="bento-card glass span-6 reveal">
+          <span class="tick tl"></span>
           <div>
-            <div class="card-tag">02 / CLINICIAN</div>
+            <div class="card-tag">02 / Clinician OS</div>
             <h3>PREV Doc</h3>
-            <p>Credential vault, 4-track skillwise score, QR procedural logbook, and verified prescribing — built strictly for modern evidence-based doctors.</p>
+            <p>
+              Credential vault, 4-track skillwise score, QR procedural logbook, and verified prescribing built strictly for modern evidence-based doctors.
+            </p>
           </div>
-          <a class="card-link" href="/">Open PREV Doc &rarr;</a>
+          <a class="card-action" href="/">Open PREV Doc &rarr;</a>
         </article>
 
-        <article class="card">
+        <article class="bento-card glass span-6 reveal">
+          <span class="tick tl"></span>
           <div>
-            <div class="card-tag">03 / COUNTER</div>
+            <div class="card-tag">03 / Clinic &amp; Pharmacy Counter</div>
             <h3>PREV Desk</h3>
-            <p>Zero-install web and tablet counter for clinics and pharmacies. Atomic QR dispense, Jan Aushadhi generic lookup, claim defense packets, and H1/X registers.</p>
+            <p>
+              Zero-install web and tablet counter. Atomic QR dispense, Jan Aushadhi generic molecule lookup, claim defense packets, and H1/X registers.
+            </p>
           </div>
-          <a class="card-link" href="/desk">Launch PREV Desk &rarr;</a>
+          <a class="card-action" href="/desk">Launch PREV Desk &rarr;</a>
         </article>
       </div>
     </section>
 
-    <section class="block" id="how">
-      <div class="section-label">Why PREV</div>
-      <h2>No commission targets. No guesswork.</h2>
+    <section class="block" id="system">
+      <div class="reveal">
+        <div class="section-kicker">Design Principles</div>
+        <h2>No commission targets.<br /><span class="chrome-text">No guesswork.</span></h2>
+      </div>
       <div class="principles">
-        <div class="principle">
+        <div class="principle glass reveal">
+          <div class="p-num">01</div>
           <strong>Evidence only</strong>
-          <span>Modern preventive medicine anchored in BP, HbA1c, lipids, vaccinations, and measurable training — zero hype or shortcuts.</span>
+          <span>Anchored in BP, HbA1c, lipids, vaccinations, and measurable training. Zero hype or shortcuts.</span>
         </div>
-        <div class="principle">
+        <div class="principle glass reveal">
+          <div class="p-num">02</div>
           <strong>Jan Aushadhi first</strong>
-          <span>Pharmacy-lite pods guide chronic care toward affordable generic molecules instead of inflated retail markups.</span>
+          <span>Pharmacy-lite pods steer chronic care toward affordable generic molecules instead of inflated retail markups.</span>
         </div>
-        <div class="principle">
+        <div class="principle glass reveal">
+          <div class="p-num">03</div>
           <strong>Claim defense ready</strong>
-          <span>Blinded hash-chained timelines prove documented OPD continuity to protect families from unfair claim rejections.</span>
+          <span>Blinded hash-chained timelines prove documented OPD continuity to protect families from unfair rejections.</span>
         </div>
-        <div class="principle">
+        <div class="principle glass reveal">
+          <div class="p-num">04</div>
           <strong>Zero raw PHI stored</strong>
-          <span>Cryptographic verification runs on blinded tokens and signed hashes — your personal identity stays yours.</span>
+          <span>Cryptographic verification runs on blinded tokens and signed hashes — your identity stays yours.</span>
         </div>
       </div>
     </section>
 
     <section class="block" id="join">
-      <div class="section-label">Early Access</div>
-      <div class="waitlist-box">
-        <h2>Get notified when Pod 1 opens.</h2>
-        <p class="section-desc" style="margin-bottom:0;">
-          Leave your email for early access to PREV Pass, neighborhood screening cohorts, and verified doctor onboarding.
-        </p>
-        <form class="waitlist-form" id="waitlist-form">
-          <input id="waitlist-email" type="email" required placeholder="you@domain.com" autocomplete="email" />
-          <button class="btn btn-primary" type="submit" id="waitlist-btn">Notify me</button>
-        </form>
-        <div class="status" id="waitlist-status"></div>
+      <div class="waitlist-wrap glass reveal">
+        <span class="tick tl"></span>
+        <span class="tick tr"></span>
+        <div>
+          <div class="section-kicker">Early Access</div>
+          <h2 style="margin-bottom:10px;">Pod 1 opens soon.</h2>
+          <p class="section-desc" style="margin:0;">
+            Leave your email for early access to PREV Pass, neighborhood screening cohorts, and verified doctor onboarding.
+          </p>
+        </div>
+        <div>
+          <form class="waitlist-form" id="waitlist-form">
+            <input id="waitlist-email" type="email" required placeholder="you@domain.com" autocomplete="email" />
+            <button class="btn btn-liquid-primary" type="submit" id="waitlist-btn">Notify me</button>
+          </form>
+          <div class="status" id="waitlist-status"></div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <strong>PREV</strong> &bull; Verified by MedLedger &bull; Zero raw PHI stored on server
+    <span><strong>PREV</strong> &bull; Verified by MedLedger</span>
+    <span>ZERO RAW PHI STORED ON SERVER</span>
   </footer>
 
   <script>
+    // 1. Liquid Glass pointer-tracked specular highlight across every glass surface
+    document.querySelectorAll(".glass").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        el.style.setProperty("--glint", "1");
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.setProperty("--glint", "0");
+      });
+    });
+
+    // 2. Subtle 3D tilt on hero Liquid Glass product stage
+    const stage = document.getElementById("tilt-stage");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (stage && !reduceMotion) {
+      stage.addEventListener("pointermove", (e) => {
+        const r = stage.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        stage.style.transform = `rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`;
+      });
+      stage.addEventListener("pointerleave", () => {
+        stage.style.transform = "rotateX(0deg) rotateY(0deg)";
+      });
+    }
+
+    // 3. Interactive ecosystem stage switcher
+    const swBtns = document.querySelectorAll(".sw-btn");
+    const panels = document.querySelectorAll(".stage-panel");
+    const stageLabel = document.getElementById("stage-label");
+    const stageBadge = document.getElementById("stage-badge");
+    swBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.target;
+        swBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        panels.forEach((p) => p.classList.toggle("active", p.dataset.panel === target));
+        stageLabel.textContent = btn.dataset.label;
+        stageBadge.textContent = btn.dataset.badge;
+      });
+    });
+
+    // 4. Scroll-linked blur-to-sharp reveals
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+    // 5. Waitlist API integration
     const form = document.getElementById("waitlist-form");
     const emailInput = document.getElementById("waitlist-email");
     const statusEl = document.getElementById("waitlist-status");
