@@ -118,6 +118,34 @@ def serve_pod_ops():
     return FileResponse(BASE_DIR / "pod.html")
 
 
+@app.get("/admin", include_in_schema=False)
+def serve_admin_console():
+    return FileResponse(BASE_DIR / "admin.html")
+
+
+@app.get("/api/admin/overview")
+def admin_overview(db: Session = Depends(get_db)):
+    waitlist = db.query(WaitlistSignup).order_by(WaitlistSignup.id.desc()).limit(25).all()
+    waitlist_total = db.query(WaitlistSignup).count()
+    doctors_total = db.query(DoctorProfile).count()
+    doctors_verified = db.query(DoctorProfile).filter(DoctorProfile.nmr_verified.is_(True)).count()
+    procedures_total = db.query(ProcedureLog).count()
+    return {
+        "waitlist_total": waitlist_total,
+        "doctors_total": doctors_total,
+        "doctors_verified": doctors_verified,
+        "procedures_total": procedures_total,
+        "recent_waitlist": [
+            {
+                "email": w.email,
+                "reg_no": w.reg_no,
+                "created_at": w.created_at.isoformat() if getattr(w, "created_at", None) else "",
+            }
+            for w in waitlist
+        ],
+    }
+
+
 @app.get("/favicon.svg", include_in_schema=False)
 def serve_favicon():
     return FileResponse(BASE_DIR / "favicon.svg", media_type="image/svg+xml")

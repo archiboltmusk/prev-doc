@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050608" />
+  <title>PREV Admin — Founder Console</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #050608;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass: linear-gradient(155deg, rgba(255,255,255,0.095) 0%, rgba(255,255,255,0.028) 48%, rgba(255,255,255,0.05) 100%);
+      --stroke: rgba(255,255,255,0.13);
+      --cyan: #67e8f9;
+      --emerald: #4ade80;
+      --emerald-soft: rgba(74, 222, 128, 0.14);
+      --amber: #fcd34d;
+      --amber-soft: rgba(252, 211, 77, 0.13);
+      --iris: #a5b4fc;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); -webkit-font-smoothing: antialiased;
+      min-height: 100vh; overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.3; }
+    .orb-1 { width: 52vw; height: 52vw; max-width: 680px; max-height: 680px; top: -22vh; left: -12vw; background: radial-gradient(circle, rgba(165,180,252,0.38), transparent 70%); }
+    .orb-2 { width: 48vw; height: 48vw; max-width: 620px; max-height: 620px; bottom: -20vh; right: -12vw; background: radial-gradient(circle, rgba(103,232,249,0.3), transparent 70%); }
+    header {
+      position: fixed; top: 16px; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 7px 10px 7px 14px; border-radius: 999px;
+      background: rgba(14,17,23,0.62); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(32px) saturate(190%); -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 18px 44px rgba(0,0,0,0.55);
+      max-width: 1080px; width: 100%;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.94rem; letter-spacing: -0.02em; }
+    .mark {
+      width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 0.66rem; font-weight: 800; color: #050608;
+      background: linear-gradient(160deg, #fff, #c8d2e1);
+    }
+    .dock-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dock-link { font-size: 0.8rem; color: var(--ink-2); padding: 6px 11px; border-radius: 999px; }
+    .dock-link:hover { color: #fff; background: rgba(255,255,255,0.09); }
+    main { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 98px 20px 56px; }
+    .kicker { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--iris); margin-bottom: 8px; }
+    h1 {
+      margin: 0 0 18px; font-size: clamp(1.8rem, 3.6vw, 2.55rem); letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #fff 12%, rgba(255,255,255,0.6) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .note {
+      font-size: 0.8rem; color: var(--amber); background: var(--amber-soft);
+      border: 1px solid rgba(252,211,77,0.32); padding: 10px 14px; border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .glass {
+      position: relative; background: var(--glass); border: 1px solid var(--stroke);
+      backdrop-filter: blur(28px) saturate(185%); -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 20px 52px rgba(0,0,0,0.46);
+      border-radius: 24px; padding: 22px;
+    }
+    .kpi-label { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+    .kpi-val { font-size: 2rem; font-weight: 700; letter-spacing: -0.04em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 16px; margin-bottom: 16px; }
+    h2 { margin: 0 0 10px; font-size: 1.08rem; letter-spacing: -0.02em; }
+    .btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08); color: var(--ink); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: rgba(255,255,255,0.14); }
+    .app-links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .app-tile {
+      padding: 14px; border-radius: 16px; background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1); display: block;
+    }
+    .app-tile:hover { border-color: var(--cyan); }
+    .app-tile strong { display: block; font-size: 0.92rem; margin-bottom: 3px; }
+    .app-tile span { font-family: var(--mono); font-size: 0.68rem; color: var(--cyan); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    th { font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-family: var(--mono); font-size: 0.65rem; font-weight: 600; background: var(--emerald-soft); color: var(--emerald); }
+    pre {
+      background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px; border-radius: 14px; overflow-x: auto; font-family: var(--mono); font-size: 0.72rem; color: #d1dce8;
+    }
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid, .app-links { grid-template-columns: 1fr; }
+      .dock-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+
+  <header>
+    <div class="dock">
+      <a class="brand" href="/prev"><span class="mark">PV</span><span>PREV Admin</span></a>
+      <div class="dock-right">
+        <a class="dock-link" href="/prev">Landing</a>
+        <a class="dock-link" href="/pass">Pass</a>
+        <a class="dock-link" href="/pod">Pod</a>
+        <a class="dock-link" href="/desk">Desk</a>
+        <a class="dock-link" href="/">Doc</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="kicker">Internal Founder Console</div>
+    <h1>Pod 1 command center.</h1>
+    <div class="note">Local dev mode: add token/auth middleware to <code>/api/admin/overview</code> before deploying to a public domain.</div>
+
+    <div class="kpi-grid">
+      <div class="glass"><div class="kpi-label">Waitlist Signups</div><div class="kpi-val" id="k-wait">—</div></div>
+      <div class="glass"><div class="kpi-label">Verified Doctors</div><div class="kpi-val" id="k-doc">—</div></div>
+      <div class="glass"><div class="kpi-label">Procedures Logged</div><div class="kpi-val" id="k-proc">—</div></div>
+      <div class="glass"><div class="kpi-label">Revocations</div><div class="kpi-val" id="k-rev">—</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <h2 style="margin:0;">Recent Early Access Signups</h2>
+          <button class="btn" id="btn-refresh" type="button">Refresh</button>
+        </div>
+        <div id="wait-table"></div>
+      </div>
+
+      <div class="glass">
+        <h2>Suite Launcher</h2>
+        <div class="app-links">
+          <a class="app-tile" href="/prev"><strong>PREV Landing</strong><span>/prev</span></a>
+          <a class="app-tile" href="/pass"><strong>PREV Pass PWA</strong><span>/pass</span></a>
+          <a class="app-tile" href="/pod"><strong>PREV Pod Ops</strong><span>/pod</span></a>
+          <a class="app-tile" href="/desk"><strong>PREV Desk</strong><span>/desk</span></a>
+          <a class="app-tile" href="/"><strong>PREV Doc</strong><span>/</span></a>
+          <a class="app-tile" href="/docs"><strong>OpenAPI Docs</strong><span>/docs</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass">
+      <h2>Revocation Delta Feed</h2>
+      <pre id="rev-feed">Loading...</pre>
+    </div>
+  </main>
+
+  <script>
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    async function loadAdmin() {
+      try {
+        const [ovRes, revRes] = await Promise.all([
+          fetch("/api/admin/overview"),
+          fetch("/v1/revocations?since=0"),
+        ]);
+        const ov = await ovRes.json();
+        const rev = await revRes.json();
+        document.getElementById("k-wait").textContent = ov.waitlist_total ?? 0;
+        document.getElementById("k-doc").textContent = `${ov.doctors_verified ?? 0} / ${ov.doctors_total ?? 0}`;
+        document.getElementById("k-proc").textContent = ov.procedures_total ?? 0;
+        document.getElementById("k-rev").textContent = (rev.items || []).length;
+
+        const rows = ov.recent_waitlist || [];
+        document.getElementById("wait-table").innerHTML = rows.length
+          ? `<table><thead><tr><th>Email</th><th>Ref / Tier</th><th>Joined</th></tr></thead><tbody>` +
+            rows.map((r) => `<tr><td>${esc(r.email)}</td><td><span class="badge">${esc(r.reg_no || "general")}</span></td><td style="font-family:var(--mono);font-size:0.75rem;color:var(--ink-3);">${esc(r.created_at)}</td></tr>`).join("") +
+            `</tbody></table>`
+          : `<p style="color:var(--ink-3);font-size:0.85rem;margin-top:12px;">No waitlist signups yet.</p>`;
+
+        document.getElementById("rev-feed").textContent = JSON.stringify(rev, null, 2);
+      } catch (e) {
+        document.getElementById("rev-feed").textContent = "Error loading admin overview: " + e.message;
+      }
+    }
+    document.getElementById("btn-refresh").addEventListener("click", loadAdmin);
+    loadAdmin();
+  </script>
+</body>
+</html>
