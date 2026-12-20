@@ -430,12 +430,27 @@
         out.innerHTML = `<span class="badge err">Invalid QR JSON</span>`;
         return;
       }
-      const canonical = `v1|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}`;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const isV2 = p.v === "2" && p.exp && p.nonce;
+      const canonical = isV2
+        ? `v2|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}|${p.exp}|${p.nonce}`
+        : `v1|${p.date}|${p.score}|${p.tier}|${Boolean(p.stepsOk)}|${Boolean(p.activeOk)}|${Boolean(p.sleepOk)}|${p.bpFlag ?? "none"}`;
       const expected = await sha256Short(canonical);
-      const ok = p.digest === expected;
+      const digestOk = p.digest === expected;
+      const expired = isV2 && Number(p.exp) < nowSec;
+      const seenNonces = JSON.parse(localStorage.getItem("pod_qr_nonces") || "[]");
+      const replayed = isV2 && seenNonces.includes(p.nonce);
+      const ok = digestOk && !expired && !replayed;
+
+      if (ok && isV2) {
+        seenNonces.unshift(p.nonce);
+        localStorage.setItem("pod_qr_nonces", JSON.stringify(seenNonces.slice(0, 500)));
+      }
+
+      const statusText = !digestOk ? "DIGEST MISMATCH" : expired ? "EXPIRED QR" : replayed ? "REPLAY BLOCKED" : isV2 ? "VERIFIED (v2)" : "VERIFIED (LEGACY v1)";
       out.innerHTML = `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="badge ${ok ? "ok" : "err"}">${ok ? "DIGEST VERIFIED" : "DIGEST MISMATCH"}</span>
+          <span class="badge ${ok ? "ok" : "err"}">${statusText}</span>
           <span class="badge ok">Score ${esc(p.score)}/100 · ${esc(p.tier)}</span>
           <span class="badge ${p.stepsOk ? "ok" : "warn"}">Steps ${p.stepsOk ? "≥8k" : "<8k"}</span>
           <span class="badge ${p.activeOk ? "ok" : "warn"}">Active ${p.activeOk ? "≥35m" : "<35m"}</span>
