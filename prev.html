@@ -697,6 +697,105 @@
     }
     .spark-top strong { color: var(--emerald); }
 
+    /* Old Rail vs PREV Comparison Matrix */
+    .compare-shell {
+      border-radius: 28px;
+      padding: 8px;
+    }
+    .compare-head,
+    .compare-row {
+      display: grid;
+      grid-template-columns: 0.72fr 1.05fr 1.25fr 0.62fr;
+      gap: 16px;
+      align-items: center;
+      padding: 15px 18px;
+    }
+    .compare-head {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .compare-row {
+      border-radius: 18px;
+      transition: background 0.22s var(--ease-spring);
+    }
+    .compare-row:hover {
+      background: rgba(255, 255, 255, 0.045);
+    }
+    .compare-row + .compare-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.055);
+    }
+    .c-idx {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      margin-right: 8px;
+    }
+    .c-topic {
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .rail-old {
+      font-size: 0.84rem;
+      color: rgba(251, 113, 133, 0.88);
+      line-height: 1.45;
+    }
+    .rail-new {
+      font-size: 0.84rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .rail-new strong {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .c-layer {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(103, 232, 249, 0.08);
+      border: 1px solid rgba(103, 232, 249, 0.2);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .oos-strip {
+      margin-top: 14px;
+      border-radius: 20px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      font-size: 0.82rem;
+      color: var(--ink-2);
+    }
+    .oos-strip strong {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-right: 8px;
+    }
+    @media (max-width: 860px) {
+      .compare-head { display: none; }
+      .compare-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 16px;
+      }
+      .c-layer { width: fit-content; margin-top: 4px; }
+    }
+
     /* Principles Strip */
     .principles {
       display: grid;
@@ -848,6 +947,7 @@
       </a>
       <nav class="nav-links">
         <a class="hide-sm" href="#suite">Suite</a>
+        <a class="hide-sm" href="#fixes">Fixes</a>
         <a class="hide-sm" href="#system">System</a>
         <a href="/desk">Desk</a>
         <a class="nav-cta" href="#join">Join</a>
@@ -1078,6 +1178,77 @@
           </div>
           <a class="card-action" href="/desk">Launch PREV Desk &rarr;</a>
         </article>
+      </div>
+    </section>
+
+    <section class="block" id="fixes">
+      <div class="reveal">
+        <div class="section-kicker">What PREV Fixes</div>
+        <h2>Old broken rail.<br /><span class="chrome-text">PREV replacement.</span></h2>
+        <p class="section-desc">
+          Eight structural money and trust leaks across Indian healthcare — replaced directly by lean 1-Pods and signed software primitives.
+        </p>
+      </div>
+      <div class="compare-shell glass reveal">
+        <span class="tick tl"></span>
+        <span class="tick tr"></span>
+        <div class="compare-head">
+          <span>Problem</span>
+          <span>Old Broken Rail</span>
+          <span>PREV Fix</span>
+          <span style="text-align:center;">Layer</span>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">01</span>Incentives</div>
+          <div class="rail-old">Bed-filling occupancy &amp; procedure targets</div>
+          <div class="rail-new"><strong>Preventive subscriptions</strong> &amp; cohort screenings that pay when you stay healthy</div>
+          <div class="c-layer">1-Pod + Pass</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">02</span>Drug Markups</div>
+          <div class="rail-old">Branded-generic retail inflation on chronic care</div>
+          <div class="rail-new"><strong>Jan Aushadhi first</strong> generic molecule lookup at the pod counter</div>
+          <div class="c-layer">PREV Desk</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">03</span>Rx Tampering</div>
+          <div class="rail-old">Paper scripts, screenshot reuse &amp; AMR drift</div>
+          <div class="rail-new"><strong>Atomic single-fill QR</strong> blocking replay (409) &amp; H1/X screenshots (403)</div>
+          <div class="c-layer">Desk + Pass</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">04</span>Claim Friction</div>
+          <div class="rail-old">OPD-vs-IPD rejections from missing history</div>
+          <div class="rail-new"><strong>Signed Claim Defense Packet</strong> proving hash-chained OPD continuity</div>
+          <div class="c-layer">Desk + Pass</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">05</span>Credentials</div>
+          <div class="rail-old">No easy way to verify a clinician's training</div>
+          <div class="rail-new"><strong>NMC-linked vault</strong>, Ed25519 keys &amp; 4-track skillwise score</div>
+          <div class="c-layer">PREV Doc</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">06</span>Data Privacy</div>
+          <div class="rail-old">Fragmented paper files &amp; opaque data brokers</div>
+          <div class="rail-new"><strong>Offline patient-owned vault</strong> with blinded tokens &amp; zero raw PHI</div>
+          <div class="c-layer">MedLedger</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">07</span>Late Detection</div>
+          <div class="rail-old">Screening happens after a crisis hits</div>
+          <div class="rail-new"><strong>Baseline-first loops</strong> tracking BP, HbA1c, lipids &amp; adult vaccines</div>
+          <div class="c-layer">1-Pod + Pass</div>
+        </div>
+        <div class="compare-row">
+          <div class="c-topic"><span class="c-idx">08</span>Kickbacks</div>
+          <div class="rail-old">Commission-driven diagnostics &amp; referrals</div>
+          <div class="rail-new"><strong>Zero-commission standard</strong> across every pod, lab, and doctor</div>
+          <div class="c-layer">All 3 Apps</div>
+        </div>
+      </div>
+      <div class="oos-strip glass reveal">
+        <span><strong>Deliberately Out of Scope:</strong> Hospital beds, tertiary ICU/surgery pricing, CDSCO factory inspections, and insurance underwriting — we stay capital-light and partner instead.</span>
       </div>
     </section>
 
