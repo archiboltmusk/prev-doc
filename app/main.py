@@ -318,9 +318,47 @@ def trigger_automations(db: Session = Depends(get_db)):
     return run_daily_automations(db)
 
 
+def _verify_p256_raw(pub_b64: str, sig_b64: str, canonical: str) -> bool:
+    import base64
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+    def b64url_decode(val: str) -> bytes:
+        pad = "=" * ((4 - len(val) % 4) % 4)
+        return base64.urlsafe_b64decode(val + pad)
+
+    try:
+        pub_bytes = b64url_decode(pub_b64)
+        sig_bytes = b64url_decode(sig_b64)
+        if len(pub_bytes) != 65 or pub_bytes[0] != 0x04 or len(sig_bytes) != 64:
+            return False
+        pub_key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), pub_bytes)
+        r = int.from_bytes(sig_bytes[:32], "big")
+        s = int.from_bytes(sig_bytes[32:], "big")
+        der_sig = utils.encode_dss_signature(r, s)
+        pub_key.verify(der_sig, canonical.encode("utf-8"), ec.ECDSA(hashes.SHA256()))
+        return True
+    except (InvalidSignature, ValueError, TypeError):
+        return False
+
+
+def _require_optional_token(env_name: str, header_val: Optional[str], detail: str) -> None:
+    expected = os.getenv(env_name, "").strip()
+    if expected:
+        provided = (header_val or "").strip()
+        if not secrets.compare_digest(provided, expected):
+            raise HTTPException(status_code=401, detail=detail)
+
+
 class PodCheckInIn(BaseModel):
     patient_token: str
     pub_key_b64: str
+    sig: str
+    date: str
+    stepsOk: bool
+    activeOk: bool
+    sleepOk: bool
     nonce: str
     exp: int
     score: int
@@ -329,19 +367,57 @@ class PodCheckInIn(BaseModel):
 
 
 @app.get("/api/pod/keys/{patient_token}")
-def get_pod_pinned_key(patient_token: str, db: Session = Depends(get_db)):
+def get_pod_pinned_key(
+    patient_token: str,
+    x_pod_token: Optional[str] = Header(default=None, alias="X-Pod-Token"),
+    db: Session = Depends(get_db),
+):
+    _require_optional_token("POD_STAFF_TOKEN", x_pod_token, "Invalid or missing pod staff token")
     row = db.query(PodDeviceKey).filter(PodDeviceKey.patient_token == patient_token).first()
     if not row:
         return {"pinned": False, "patient_token": patient_token, "pub_key_b64": None}
     return {"pinned": True, "patient_token": row.patient_token, "pub_key_b64": row.pub_key_b64}
 
 
+@app.delete("/api/pod/keys/{patient_token}")
+def reset_pod_pinned_key(
+    patient_token: str,
+    token: Optional[str] = None,
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+    db: Session = Depends(get_db),
+):
+    _require_optional_token("ADMIN_TOKEN", x_admin_token or token, "Invalid or missing admin token")
+    row = db.query(PodDeviceKey).filter(PodDeviceKey.patient_token == patient_token).first()
+    if not row:
+        return {"status": "not_found", "patient_token": patient_token}
+    db.delete(row)
+    db.commit()
+    return {"status": "unpinned", "patient_token": patient_token}
+
+
 @app.post("/api/pod/checkin")
-def record_pod_checkin(payload: PodCheckInIn, db: Session = Depends(get_db)):
+def record_pod_checkin(
+    payload: PodCheckInIn,
+    x_pod_token: Optional[str] = Header(default=None, alias="X-Pod-Token"),
+    db: Session = Depends(get_db),
+):
     import time
+    from sqlalchemy.exc import IntegrityError
+
+    _require_optional_token("POD_STAFF_TOKEN", x_pod_token, "Invalid or missing pod staff token")
     now_sec = int(time.time())
     if payload.exp + 60 < now_sec:
         raise HTTPException(status_code=400, detail="expired_qr")
+
+    bp_flag = payload.bp_flag or "none"
+    canonical = (
+        f"v3|{payload.date}|{payload.score}|{payload.tier}|"
+        f"{str(payload.stepsOk).lower()}|{str(payload.activeOk).lower()}|{str(payload.sleepOk).lower()}|"
+        f"{bp_flag}|{payload.exp}|{payload.nonce}"
+    )
+    if not _verify_p256_raw(payload.pub_key_b64, payload.sig, canonical):
+        raise HTTPException(status_code=400, detail="invalid_signature")
+
     if db.query(PodCheckIn).filter(PodCheckIn.nonce == payload.nonce).first():
         raise HTTPException(status_code=409, detail="replayed_nonce")
 
@@ -356,13 +432,22 @@ def record_pod_checkin(payload: PodCheckInIn, db: Session = Depends(get_db)):
         else:
             pin_state = "match"
 
+    # Prune check-in records older than 30 days to keep nonce storage bounded
+    db.query(PodCheckIn).filter(PodCheckIn.exp_epoch < now_sec - 30 * 86400).delete()
     db.add(PodCheckIn(
         patient_token=payload.patient_token,
         nonce=payload.nonce,
         exp_epoch=payload.exp,
         score=payload.score,
         tier=payload.tier,
-        bp_flag=payload.bp_flag or "none",
+        bp_flag=bp_flag,
     ))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(PodCheckIn).filter(PodCheckIn.nonce == payload.nonce).first():
+            raise HTTPException(status_code=409, detail="replayed_nonce")
+        raise HTTPException(status_code=403, detail="key_mismatch")
+
     return {"status": "recorded", "pin_state": pin_state, "patient_token": payload.patient_token}

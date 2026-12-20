@@ -304,7 +304,12 @@
 
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     function downloadCsv(name, headers, rows) {
-      const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g,'""')}"`).join(","))].join("\n");
+      const safeCell = (v) => {
+        const s = String(v ?? "");
+        const guarded = /^[=+\-@]/.test(s) ? "'" + s : s;
+        return `"${guarded.replace(/"/g, '""')}"`;
+      };
+      const csv = [headers.join(","), ...rows.map((r) => r.map(safeCell).join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = name; a.click();
@@ -528,6 +533,11 @@
           body: JSON.stringify({
             patient_token: tok,
             pub_key_b64: p.pub,
+            sig: p.sig,
+            date: String(p.date),
+            stepsOk: Boolean(p.stepsOk),
+            activeOk: Boolean(p.activeOk),
+            sleepOk: Boolean(p.sleepOk),
             nonce: p.nonce,
             exp: Number(p.exp),
             score: Number(p.score),
