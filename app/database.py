@@ -222,5 +222,29 @@ class ProvenanceFlag(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+class PodDeviceKey(Base):
+    """Fleet-wide TOFU pinned ECDSA P-256 public key bound to a blinded pod token."""
+    __tablename__ = "pod_device_keys"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_token = Column(String(64), unique=True, nullable=False, index=True)
+    pub_key_b64 = Column(String(180), nullable=False)
+    pinned_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PodCheckIn(Base):
+    """Verified PREV Fitness QR check-in summary (zero raw PHI)."""
+    __tablename__ = "pod_checkins"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_token = Column(String(64), nullable=False, index=True)
+    nonce = Column(String(64), unique=True, nullable=False, index=True)
+    exp_epoch = Column(Integer, nullable=False)
+    score = Column(Integer, nullable=False)
+    tier = Column(String(24), nullable=False)
+    bp_flag = Column(String(48), nullable=True)
+    checked_in_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)

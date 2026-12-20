@@ -13,6 +13,8 @@ from app.database import (
     CredentialVault,
     DoctorProfile,
     MedAlert,
+    PodCheckIn,
+    PodDeviceKey,
     ProcedureLog,
     SessionLocal,
     WaitlistSignup,
@@ -309,3 +311,53 @@ def list_alerts(doctor_id: int, db: Session = Depends(get_db)):
 @app.post("/api/automations/run")
 def trigger_automations(db: Session = Depends(get_db)):
     return run_daily_automations(db)
+
+
+class PodCheckInIn(BaseModel):
+    patient_token: str
+    pub_key_b64: str
+    nonce: str
+    exp: int
+    score: int
+    tier: str
+    bp_flag: Optional[str] = "none"
+
+
+@app.get("/api/pod/keys/{patient_token}")
+def get_pod_pinned_key(patient_token: str, db: Session = Depends(get_db)):
+    row = db.query(PodDeviceKey).filter(PodDeviceKey.patient_token == patient_token).first()
+    if not row:
+        return {"pinned": False, "patient_token": patient_token, "pub_key_b64": None}
+    return {"pinned": True, "patient_token": row.patient_token, "pub_key_b64": row.pub_key_b64}
+
+
+@app.post("/api/pod/checkin")
+def record_pod_checkin(payload: PodCheckInIn, db: Session = Depends(get_db)):
+    import time
+    now_sec = int(time.time())
+    if payload.exp + 60 < now_sec:
+        raise HTTPException(status_code=400, detail="expired_qr")
+    if db.query(PodCheckIn).filter(PodCheckIn.nonce == payload.nonce).first():
+        raise HTTPException(status_code=409, detail="replayed_nonce")
+
+    pin_state = "unpinned"
+    if payload.patient_token != "pt-anon":
+        key_row = db.query(PodDeviceKey).filter(PodDeviceKey.patient_token == payload.patient_token).first()
+        if not key_row:
+            db.add(PodDeviceKey(patient_token=payload.patient_token, pub_key_b64=payload.pub_key_b64))
+            pin_state = "newly_pinned"
+        elif key_row.pub_key_b64 != payload.pub_key_b64:
+            raise HTTPException(status_code=403, detail="key_mismatch")
+        else:
+            pin_state = "match"
+
+    db.add(PodCheckIn(
+        patient_token=payload.patient_token,
+        nonce=payload.nonce,
+        exp_epoch=payload.exp,
+        score=payload.score,
+        tier=payload.tier,
+        bp_flag=payload.bp_flag or "none",
+    ))
+    db.commit()
+    return {"status": "recorded", "pin_state": pin_state, "patient_token": payload.patient_token}

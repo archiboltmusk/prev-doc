@@ -188,8 +188,12 @@
             <input id="qr-raw" class="mono" placeholder='{"v":"3","date":"2026-12-20","score":84,...}' />
           </div>
         </div>
-        <div class="btn-row">
+        <div class="btn-row" style="align-items:center">
           <button class="btn secondary" id="btn-qr-verify" type="button">Verify &amp; Check In</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:16px 0 0;cursor:pointer;text-transform:none;letter-spacing:0;font-size:0.78rem;color:var(--ink-2)">
+            <input id="qr-allow-legacy" type="checkbox" style="width:auto;accent-color:var(--amber)" />
+            Allow legacy v1/v2
+          </label>
         </div>
         <div id="qr-result" style="margin-top:16px"></div>
         <div id="qr-table"></div>
@@ -481,9 +485,20 @@
         cryptoOk = p.digest === (await sha256Short(canonical));
       }
 
-      const expired = (isV3 || isV2) && Number(p.exp) < nowSec;
-      const seenNonces = JSON.parse(localStorage.getItem("pod_qr_nonces") || "[]");
-      const replayed = (isV3 || isV2) && seenNonces.includes(p.nonce);
+      const allowLegacy = Boolean(document.getElementById("qr-allow-legacy")?.checked);
+      if (!isV3 && !allowLegacy) {
+        out.innerHTML = `<span class="badge err">LEGACY BLOCKED (v3 REQUIRED)</span>`;
+        qrCheckins.unshift({ date: p.date || new Date().toISOString().slice(0,10), tok, score: p.score ?? "—", tier: p.tier ?? "—", bpFlag: p.bpFlag || "none", ok: false, label: "LEGACY BLOCKED" });
+        localStorage.setItem("pod_qr_checkins", JSON.stringify(qrCheckins.slice(0, 100)));
+        renderQrTable();
+        return;
+      }
+
+      const skewSec = 60;
+      const expired = (isV3 || isV2) && (Number(p.exp) + skewSec) < nowSec;
+      const rawNonces = JSON.parse(localStorage.getItem("pod_qr_nonces_v2") || "[]");
+      const activeNonces = rawNonces.filter((item) => item && Number(item.exp) + skewSec >= nowSec);
+      const replayed = (isV3 || isV2) && activeNonces.some((item) => item.nonce === p.nonce);
 
       const pinnedKeys = JSON.parse(localStorage.getItem("pod_qr_pinned_keys") || "{}");
       let pinState = "unpinned";
@@ -502,8 +517,24 @@
       const ok = cryptoOk && !expired && !replayed && pinState !== "mismatch";
 
       if (ok && (isV3 || isV2)) {
-        seenNonces.unshift(p.nonce);
-        localStorage.setItem("pod_qr_nonces", JSON.stringify(seenNonces.slice(0, 500)));
+        activeNonces.push({ nonce: p.nonce, exp: Number(p.exp) });
+        localStorage.setItem("pod_qr_nonces_v2", JSON.stringify(activeNonces));
+      }
+
+      if (ok && isV3) {
+        fetch("/api/pod/checkin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_token: tok,
+            pub_key_b64: p.pub,
+            nonce: p.nonce,
+            exp: Number(p.exp),
+            score: Number(p.score),
+            tier: String(p.tier),
+            bp_flag: String(p.bpFlag || "none"),
+          }),
+        }).catch(() => {});
       }
 
       const statusText = !cryptoOk ? (isV3 ? "INVALID SIG" : "DIGEST MISMATCH")
