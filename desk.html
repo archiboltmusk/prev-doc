@@ -3,287 +3,642 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050608" />
   <title>PREV Desk — Pharmacy &amp; Clinic Counter</title>
+  <meta name="description" content="Zero-install Liquid Glass counter for PREV clinics and pharmacies: signed QR dispense, Jan Aushadhi lookup, claim defense packets, and H1/X registers." />
+  <meta property="og:title" content="PREV Desk — Pharmacy &amp; Clinic Counter" />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
     :root {
-      --bg: #0b0d10;
-      --surface: #12161b;
-      --surface-2: #181d24;
-      --border: #242b35;
-      --text: #f3f5f7;
-      --muted: #8f9aa8;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --ok: #22c55e;
-      --ok-soft: rgba(34, 197, 94, 0.14);
-      --warn: #f59e0b;
-      --warn-soft: rgba(245, 158, 11, 0.14);
-      --err: #ef4444;
-      --err-soft: rgba(239, 68, 68, 0.14);
-      --radius: 12px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #050608;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass-fill: linear-gradient(155deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.028) 48%, rgba(255, 255, 255, 0.05) 100%);
+      --glass-stroke: rgba(255, 255, 255, 0.13);
+      --cyan: #67e8f9;
+      --emerald: #4ade80;
+      --emerald-soft: rgba(74, 222, 128, 0.13);
+      --iris: #a5b4fc;
+      --amber: #fcd34d;
+      --amber-soft: rgba(252, 211, 77, 0.12);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.13);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: var(--font);
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
     }
+    a { color: inherit; text-decoration: none; }
+
+    /* Ambient optical caustics */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.34;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 720px;
+      max-height: 720px;
+      top: -24vh;
+      left: -10vw;
+      background: radial-gradient(circle, rgba(103, 232, 249, 0.36), rgba(56, 189, 248, 0.06) 58%, transparent 72%);
+      animation: drift1 24s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 660px;
+      max-height: 660px;
+      top: 12vh;
+      right: -14vw;
+      background: radial-gradient(circle, rgba(165, 180, 252, 0.3), rgba(99, 102, 241, 0.06) 58%, transparent 72%);
+      animation: drift2 28s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 46vw;
+      height: 46vw;
+      max-width: 620px;
+      max-height: 620px;
+      bottom: -26vh;
+      left: 28vw;
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.22), rgba(16, 185, 129, 0.04) 58%, transparent 72%);
+      animation: drift3 26s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(5vw, 7vh, 0) scale(1.06); }
+    }
+    @keyframes drift2 {
+      0% { transform: translate3d(0, 0, 0) scale(1.03); }
+      100% { transform: translate3d(-6vw, 8vh, 0) scale(0.96); }
+    }
+    @keyframes drift3 {
+      0% { transform: translate3d(0, 0, 0) scale(0.96); }
+      100% { transform: translate3d(4vw, -5vh, 0) scale(1.08); }
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.028) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 70% at 50% 20%, #000 10%, transparent 82%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 20%, #000 10%, transparent 82%);
+    }
+
+    /* Liquid Glass primitive */
+    .glass {
+      position: relative;
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-stroke);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 54px rgba(0, 0, 0, 0.48),
+        0 1px 2px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(
+        400px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.13),
+        rgba(255, 255, 255, 0.025) 36%,
+        transparent 64%
+      );
+      opacity: var(--glint, 0);
+      transition: opacity 0.32s var(--ease-spring);
+    }
+    .glass::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.32), rgba(255,255,255,0.04) 40%, rgba(255,255,255,0.02) 70%, rgba(103,232,249,0.2));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.65;
+    }
+
+    .tick {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      opacity: 0.32;
+      z-index: 3;
+    }
+    .tick::before, .tick::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+    }
+    .tick::before { width: 9px; height: 1px; top: 4px; left: 0; }
+    .tick::after { width: 1px; height: 9px; left: 4px; top: 0; }
+    .tick.tl { top: 14px; left: 14px; }
+    .tick.tr { top: 14px; right: 14px; }
+
+    /* Floating Pill Dock */
     header {
-      border-bottom: 1px solid var(--border);
-      background: rgba(11, 13, 16, 0.92);
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      backdrop-filter: blur(12px);
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
     }
-    .topbar {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 14px 20px;
+    .dock {
+      pointer-events: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      padding: 7px 10px 7px 14px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 18px 44px rgba(0, 0, 0, 0.55);
+      max-width: 1080px;
+      width: 100%;
       flex-wrap: wrap;
     }
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 10px;
       font-weight: 700;
       letter-spacing: -0.02em;
-      font-size: 1.05rem;
+      font-size: 0.94rem;
     }
     .brand-mark {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--text);
-      color: var(--bg);
-      font-size: 0.72rem;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(160deg, #ffffff 0%, #c8d2e1 100%);
+      color: #050608;
+      font-size: 0.66rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      box-shadow: inset 0 1px 0 #fff, 0 2px 10px rgba(255,255,255,0.2);
     }
     .brand-sub {
-      color: var(--muted);
+      color: var(--ink-3);
+      font-family: var(--mono);
       font-weight: 500;
-      font-size: 0.84rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .dock-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dock-link {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.2s var(--ease-spring), color 0.2s var(--ease-spring);
+    }
+    .dock-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.09);
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 5px 10px;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: var(--emerald);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      background: rgba(74, 222, 128, 0.1);
+      padding: 6px 12px;
       border-radius: 999px;
     }
     .dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--ok);
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulse 2.2s ease-in-out infinite;
     }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.65; }
+    }
+
     main {
+      position: relative;
+      z-index: 2;
       max-width: 1080px;
       width: 100%;
       margin: 0 auto;
-      padding: 24px 20px 48px;
+      padding: 100px 20px 56px;
       flex: 1;
     }
-    .tabs {
-      display: flex;
-      gap: 8px;
+
+    .page-head {
+      margin-bottom: 24px;
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      font-weight: 700;
+      background: linear-gradient(180deg, #ffffff 12%, rgba(255, 255, 255, 0.62) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Segmented Liquid Glass Tabs */
+    .tabs-shell {
+      display: inline-flex;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.35);
+      margin-bottom: 22px;
+      max-width: 100%;
     }
     .tab-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      padding: 9px 15px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-family: var(--font);
+      font-size: 0.84rem;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background 0.25s var(--ease-spring), color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
     }
-    .tab-btn:hover { color: var(--text); border-color: #3a4554; }
+    .tab-btn:hover { color: #fff; }
     .tab-btn.active {
-      background: var(--text);
-      color: var(--bg);
-      border-color: var(--text);
+      background: linear-gradient(180deg, #ffffff 0%, #dbe4f0 100%);
+      color: #050608;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(255, 255, 255, 0.16);
     }
+
     .panel { display: none; }
-    .panel.active { display: block; }
+    .panel.active {
+      display: block;
+      animation: panelIn 0.36s var(--ease-spring);
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(10px); filter: blur(5px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 16px;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+      border-radius: 26px;
+      padding: 26px;
     }
     h2 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-      letter-spacing: -0.01em;
+      margin: 0 0 8px;
+      font-size: 1.18rem;
+      letter-spacing: -0.025em;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
     }
     .desc {
-      margin: 0 0 16px;
-      color: var(--muted);
-      font-size: 0.84rem;
-      line-height: 1.45;
+      margin: 0 0 18px;
+      color: var(--ink-2);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      position: relative;
+      z-index: 2;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.8em;
+      color: var(--cyan);
+      background: rgba(103, 232, 249, 0.08);
+      border: 1px solid rgba(103, 232, 249, 0.18);
+      padding: 1px 6px;
+      border-radius: 6px;
     }
     label {
       display: block;
-      font-size: 0.78rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
       font-weight: 600;
-      color: var(--muted);
-      margin: 12px 0 5px;
+      color: var(--ink-3);
+      margin: 14px 0 6px;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.09em;
+      position: relative;
+      z-index: 2;
     }
     input, select, textarea {
+      position: relative;
+      z-index: 2;
       width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 11px 14px;
       font-size: 0.9rem;
       font-family: var(--font);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
     input.mono, textarea.mono { font-family: var(--mono); font-size: 0.82rem; }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--accent);
+      border-color: var(--cyan);
+      background: rgba(0, 0, 0, 0.48);
+      box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.16);
     }
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
     }
     .btn {
-      margin-top: 14px;
+      position: relative;
+      z-index: 2;
+      margin-top: 16px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 11px 20px;
+      font-family: var(--font);
       font-size: 0.88rem;
       font-weight: 600;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      background: var(--accent);
-      color: #06131c;
+      background: linear-gradient(180deg, #ffffff 0%, #dbe4f0 100%);
+      color: #050608;
+      box-shadow: inset 0 1px 0 #fff, 0 8px 24px rgba(255, 255, 255, 0.12);
+      transition: transform 0.22s var(--ease-spring), box-shadow 0.22s var(--ease-spring), opacity 0.2s ease;
     }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 #fff, 0 12px 30px rgba(103, 232, 249, 0.22);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn.secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
     .result {
+      position: relative;
+      z-index: 2;
       margin-top: 16px;
-      padding: 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
+      padding: 15px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.36);
       font-size: 0.84rem;
-      line-height: 1.5;
+      line-height: 1.52;
     }
-    .result.ok { border-color: rgba(34, 197, 94, 0.45); background: var(--ok-soft); }
-    .result.err { border-color: rgba(239, 68, 68, 0.45); background: var(--err-soft); }
-    .result.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--warn-soft); }
+    .result.ok {
+      border-color: rgba(74, 222, 128, 0.42);
+      background: var(--emerald-soft);
+    }
+    .result.err {
+      border-color: rgba(251, 113, 133, 0.42);
+      background: var(--err-soft);
+    }
+    .result.warn {
+      border-color: rgba(252, 211, 77, 0.42);
+      background: var(--amber-soft);
+    }
     .kv {
       display: grid;
       grid-template-columns: 140px 1fr;
-      gap: 6px 10px;
-      margin-top: 8px;
+      gap: 6px 12px;
+      margin-top: 10px;
     }
-    .k { color: var(--muted); }
-    .v { font-family: var(--mono); word-break: break-all; font-size: 0.8rem; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 12px;
-      font-size: 0.84rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      color: var(--muted);
-      font-size: 0.74rem;
+    .k {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
+    .v {
+      font-family: var(--mono);
+      word-break: break-all;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    th {
+      color: var(--ink-3);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+    tbody tr { transition: background 0.18s ease; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
     .badge {
       display: inline-block;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
       font-weight: 600;
+      letter-spacing: 0.04em;
     }
-    .badge.ok { background: var(--ok-soft); color: var(--ok); }
-    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok {
+      background: var(--emerald-soft);
+      border: 1px solid rgba(74, 222, 128, 0.34);
+      color: var(--emerald);
+    }
+    .badge.warn {
+      background: var(--amber-soft);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+    }
     pre {
-      margin: 12px 0 0;
-      padding: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      position: relative;
+      z-index: 2;
+      margin: 14px 0 0;
+      padding: 14px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
       overflow-x: auto;
       font-family: var(--mono);
       font-size: 0.76rem;
-      color: #c8d3e0;
+      line-height: 1.5;
+      color: #d1dce8;
     }
+
     footer {
-      border-top: 1px solid var(--border);
-      padding: 16px 20px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.78rem;
+      position: relative;
+      z-index: 2;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
     }
-    @media (max-width: 600px) {
+    footer strong { color: var(--ink-2); }
+
+    @media (max-width: 680px) {
+      .brand-sub, .dock-link { display: none; }
       .row { grid-template-columns: 1fr; }
       .kv { grid-template-columns: 1fr; }
+      .tabs-shell { border-radius: 20px; width: 100%; }
+      .tab-btn { flex: 1 1 auto; text-align: center; padding: 8px 12px; font-size: 0.78rem; }
+      main { padding-top: 90px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .dot { animation: none; }
     }
   </style>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
   <header>
-    <div class="topbar">
-      <div class="brand">
+    <div class="dock">
+      <a class="brand" href="/prev">
         <span class="brand-mark">PV</span>
         <span>PREV Desk</span>
-        <span class="brand-sub">Clinic &amp; Pharmacy Counter</span>
+        <span class="brand-sub">Counter OS</span>
+      </a>
+      <div class="dock-right">
+        <a class="dock-link" href="/prev">Home</a>
+        <a class="dock-link" href="/">PREV Doc</a>
+        <div class="status-pill"><span class="dot"></span><span id="conn-label">MedLedger v2 Rail</span></div>
       </div>
-      <div class="status-pill"><span class="dot"></span><span id="conn-label">MedLedger v2 Rail Ready</span></div>
     </div>
   </header>
 
   <main>
-    <div class="tabs" role="tablist">
+    <div class="page-head">
+      <div class="kicker">03 / Clinic &amp; Pharmacy Counter</div>
+      <h1>Verify, dispense, audit.</h1>
+    </div>
+
+    <div class="tabs-shell" role="tablist">
       <button class="tab-btn active" data-tab="rx" type="button">Verify &amp; Dispense</button>
       <button class="tab-btn" data-tab="ja" type="button">Jan Aushadhi Lookup</button>
       <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
@@ -292,7 +647,9 @@
 
     <section class="panel active" id="panel-rx">
       <div class="grid">
-        <div class="card">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
           <h2>1. Verify Signed QR Prescription</h2>
           <p class="desc">Paste the 64-character <code>event_hash</code> or the raw v2 QR JSON payload from PREV Pass.</p>
           <label for="rx-input">Event Hash or QR Payload</label>
@@ -301,7 +658,9 @@
           <div id="verify-out"></div>
         </div>
 
-        <div class="card">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
           <h2>2. Atomic Single-Fill Dispense</h2>
           <p class="desc">Blocks duplicate fills (HTTP 409) and screenshot fills on Schedule H1/X drugs (HTTP 403).</p>
           <div class="row">
@@ -326,7 +685,9 @@
     </section>
 
     <section class="panel" id="panel-ja">
-      <div class="card">
+      <div class="card glass">
+        <span class="tick tl"></span>
+        <span class="tick tr"></span>
         <h2>Jan Aushadhi Generic Lookup</h2>
         <p class="desc">Starter local NCD index for pharmacy-lite pods. Verify live price and stock at the nearest Jan Aushadhi Kendra.</p>
         <div class="row">
@@ -335,7 +696,7 @@
             <input id="ja-query" placeholder="e.g. telma, bp, diabetes, lipid, thyroid" />
           </div>
           <div style="display:flex;align-items:flex-end;">
-            <button class="btn" id="btn-ja-search" type="button">Search Generics</button>
+            <button class="btn" id="btn-ja-search" type="button" style="margin-top:0;">Search Generics</button>
           </div>
         </div>
         <div id="ja-out"></div>
@@ -343,7 +704,9 @@
     </section>
 
     <section class="panel" id="panel-claim">
-      <div class="card">
+      <div class="card glass">
+        <span class="tick tl"></span>
+        <span class="tick tr"></span>
         <h2>OPD-to-IPD Claim Defense Packet</h2>
         <p class="desc">Verifies the blinded <code>prev_event_hash</code> chain and exports a signed SHA-256 + HMAC timeline packet to counter OPD-vs-IPD claim rejections.</p>
         <div class="row">
@@ -366,7 +729,9 @@
 
     <section class="panel" id="panel-audit">
       <div class="grid">
-        <div class="card">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
           <h2>Statutory H1/X Register (CSV)</h2>
           <p class="desc">Exports audit-ready Schedule H1/X dispense entries linked to verified NMR IDs and receipt hashes.</p>
           <label for="audit-pharmacy">Pharmacy / Pod ID</label>
@@ -378,7 +743,9 @@
           <div id="h1-out"></div>
         </div>
 
-        <div class="card">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
           <h2>Key &amp; Consent Revocation Delta</h2>
           <p class="desc">Offline delta sync feed for revoked signing keys and consent artefacts.</p>
           <label for="rev-since">Since Delta Seq</label>
@@ -391,13 +758,26 @@
   </main>
 
   <footer>
-    <strong>PREV Desk</strong> &bull; Verified by MedLedger &bull; Zero raw PHI stored on server
+    <span><strong>PREV Desk</strong> &bull; Verified by MedLedger</span>
+    <span>ZERO RAW PHI STORED ON SERVER</span>
   </footer>
 
   <script>
     const API_BASE = window.location.origin;
     let lastPacket = null;
     let lastCsv = "";
+
+    document.querySelectorAll(".glass").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        el.style.setProperty("--glint", "1");
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.setProperty("--glint", "0");
+      });
+    });
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
