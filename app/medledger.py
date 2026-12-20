@@ -592,3 +592,196 @@ def export_doctor_portability_bundle(doctor_id: int, db: Session = Depends(get_d
             for e in events
         ],
     }
+
+
+# --- 2026 Market Upgrades: Jan Aushadhi Generic Lookup & OPD-to-IPD Claim Defense Packet ---
+
+_STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
+    {
+        "generic_name": "Telmisartan 40mg Tablet",
+        "therapeutic_class": "Antihypertensive (ARB)",
+        "common_aliases": ["telmisartan", "telma", "tazloc", "bp"],
+        "chronic_program": "CVD / Hypertension",
+        "on_site_pod_stock": False,
+    },
+    {
+        "generic_name": "Amlodipine 5mg Tablet",
+        "therapeutic_class": "Antihypertensive (CCB)",
+        "common_aliases": ["amlodipine", "amlokind", "stamlo", "bp"],
+        "chronic_program": "CVD / Hypertension",
+        "on_site_pod_stock": True,
+    },
+    {
+        "generic_name": "Atorvastatin 10mg / 20mg Tablet",
+        "therapeutic_class": "Lipid-Lowering (Statin)",
+        "common_aliases": ["atorvastatin", "atorva", "lipitor", "cholesterol", "lipid"],
+        "chronic_program": "CVD / Dyslipidemia",
+        "on_site_pod_stock": False,
+    },
+    {
+        "generic_name": "Metformin 500mg SR Tablet",
+        "therapeutic_class": "Antidiabetic (Biguanide)",
+        "common_aliases": ["metformin", "glycomet", "glucophage", "diabetes"],
+        "chronic_program": "Type 2 Diabetes",
+        "on_site_pod_stock": True,
+    },
+    {
+        "generic_name": "Glimepiride 1mg / 2mg Tablet",
+        "therapeutic_class": "Antidiabetic (Sulfonylurea)",
+        "common_aliases": ["glimepiride", "amaryl", "glimy", "diabetes"],
+        "chronic_program": "Type 2 Diabetes",
+        "on_site_pod_stock": False,
+    },
+    {
+        "generic_name": "Levothyroxine Sodium 50mcg Tablet",
+        "therapeutic_class": "Thyroid Hormone",
+        "common_aliases": ["levothyroxine", "thyronorm", "eltroxin", "thyroid"],
+        "chronic_program": "Hypothyroidism",
+        "on_site_pod_stock": False,
+    },
+    {
+        "generic_name": "Pantoprazole 40mg Tablet",
+        "therapeutic_class": "PPI (Acid Suppression)",
+        "common_aliases": ["pantoprazole", "pan 40", "pantocid", "acidity"],
+        "chronic_program": "GI Starter Kit",
+        "on_site_pod_stock": True,
+    },
+    {
+        "generic_name": "Aspirin 75mg Gastro-Resistant Tablet",
+        "therapeutic_class": "Antiplatelet",
+        "common_aliases": ["aspirin", "ecosprin", "cvd"],
+        "chronic_program": "CVD Secondary Prevention",
+        "on_site_pod_stock": True,
+    },
+]
+
+
+@router.get("/jan-aushadhi/lookup")
+def lookup_jan_aushadhi_generics(q: str = Query(default="", max_length=80)):
+    term = q.strip().lower()
+    if not term:
+        matches = _STARTER_JAN_AUSHADHI_INDEX
+    else:
+        matches = [
+            item
+            for item in _STARTER_JAN_AUSHADHI_INDEX
+            if term in item["generic_name"].lower()
+            or term in item["therapeutic_class"].lower()
+            or term in item["chronic_program"].lower()
+            or any(term in alias for alias in item["common_aliases"])
+        ]
+    return {
+        "query": q,
+        "catalog_type": "starter_local_index",
+        "fulfillment_model": "jan_aushadhi_pharmacy_lite",
+        "verify_price_and_stock_at_kendra": True,
+        "count": len(matches),
+        "items": [
+            {
+                "generic_name": m["generic_name"],
+                "therapeutic_class": m["therapeutic_class"],
+                "chronic_program": m["chronic_program"],
+                "on_site_pod_stock": m["on_site_pod_stock"],
+            }
+            for m in matches
+        ],
+    }
+
+
+@router.get("/patients/{patient_token}/claim-defense-packet")
+def export_claim_defense_packet(
+    patient_token: str,
+    since_hours: int = Query(default=720, ge=1, le=24 * 365),
+    db: Session = Depends(get_db),
+):
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=since_hours)
+    events = (
+        db.query(ClinicalEvent)
+        .filter(
+            ClinicalEvent.patient_token == patient_token,
+            ClinicalEvent.issued_at >= cutoff,
+        )
+        .order_by(ClinicalEvent.id.asc())
+        .all()
+    )
+    if not events:
+        raise HTTPException(
+            status_code=404,
+            detail="No clinical events found for this patient token in the requested window.",
+        )
+
+    all_hashes = [e.event_hash for e in events]
+    anchors_by_hash = {
+        a.event_hash: a
+        for a in db.query(PrescriptionAnchor)
+        .filter(PrescriptionAnchor.event_hash.in_(all_hashes))
+        .all()
+    }
+    receipts_by_hash: dict[str, List[DispenseReceipt]] = {}
+    for r in (
+        db.query(DispenseReceipt)
+        .filter(DispenseReceipt.event_hash.in_(all_hashes))
+        .order_by(DispenseReceipt.dispensed_at.asc())
+        .all()
+    ):
+        receipts_by_hash.setdefault(r.event_hash, []).append(r)
+    flags_by_hash: dict[str, List[ProvenanceFlag]] = {}
+    for f in (
+        db.query(ProvenanceFlag)
+        .filter(ProvenanceFlag.event_hash.in_(all_hashes))
+        .all()
+    ):
+        flags_by_hash.setdefault(f.event_hash, []).append(f)
+
+    chain_intact = True
+    prev_seen: Optional[str] = None
+    timeline: List[dict[str, Any]] = []
+    for idx, ev in enumerate(events):
+        if idx > 0 and ev.prev_event_hash != prev_seen:
+            chain_intact = False
+        prev_seen = ev.event_hash
+        anchor = anchors_by_hash.get(ev.event_hash)
+        recs = receipts_by_hash.get(ev.event_hash, [])
+        flgs = flags_by_hash.get(ev.event_hash, [])
+        timeline.append(
+            {
+                "event_id": ev.event_id,
+                "event_hash": ev.event_hash,
+                "prev_event_hash": ev.prev_event_hash,
+                "issued_at_utc": _as_utc(ev.issued_at).isoformat(),
+                "event_type": ev.event_type,
+                "consult_mode": ev.consult_mode,
+                "facility_id": ev.facility_id,
+                "coding_summary": ev.coding_summary,
+                "payload_hash": ev.payload_hash,
+                "schedule_class": anchor.schedule_class if anchor else None,
+                "dispense_count": len(recs),
+                "dispensed_timestamps_utc": [
+                    _as_utc(r.dispensed_at).isoformat() for r in recs
+                ],
+                "provenance_flags": [f.rule_code for f in flgs],
+            }
+        )
+
+    packet_core = {
+        "schema_version": "medledger-claim-defense-v1",
+        "patient_token": patient_token,
+        "window_hours": since_hours,
+        "event_count": len(timeline),
+        "hash_chain_intact": chain_intact,
+        "zero_raw_phi_on_server": True,
+        "timeline": timeline,
+    }
+    canonical = json.dumps(packet_core, sort_keys=True, separators=(",", ":"))
+    packet_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    secret = os.getenv("MEDLEDGER_ROOT_SECRET", "dev-local-root-secret").encode("utf-8")
+    packet_sig = hmac.new(secret, packet_hash.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    return {
+        **packet_core,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "packet_hash": packet_hash,
+        "packet_hmac_sig": packet_sig,
+        "verification_note": "Attach patient-decrypted local Rx notes from PulseVault to match payload_hash values during TPA/insurer review.",
+    }
+
