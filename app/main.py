@@ -87,6 +87,11 @@ def serve_landing():
     return FileResponse(BASE_DIR / "index.html")
 
 
+@app.get("/prev", include_in_schema=False)
+def serve_prev_landing():
+    return FileResponse(BASE_DIR / "prev.html")
+
+
 @app.get("/desk", include_in_schema=False)
 def serve_desk():
     return FileResponse(BASE_DIR / "desk.html")

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PREV — Train First. Stay Out of the Bed.</title>
+  <meta name="description" content="Fitness-first preventive health connecting daily training, baselines, neighborhood pods, doctors, and verified prescriptions." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #090b0e;
+      --surface: #11151b;
+      --surface-2: #161b22;
+      --border: #232a35;
+      --text: #f5f7fa;
+      --muted: #8f9aa8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --err: #ef4444;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 11, 14, 0.88);
+      backdrop-filter: blur(12px);
+    }
+    .nav {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      color: var(--bg) !important;
+      background: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+    .hero {
+      padding: 84px 0 64px;
+      max-width: 760px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    h1 {
+      margin: 0 0 20px;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+    }
+    .lead {
+      margin: 0 0 32px;
+      font-size: clamp(1.02rem, 2vw, 1.2rem);
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 600px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    section.block {
+      padding: 52px 0;
+      border-top: 1px solid var(--border);
+    }
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      letter-spacing: -0.03em;
+    }
+    .section-desc {
+      margin: 0 0 28px;
+      color: var(--muted);
+      max-width: 620px;
+      line-height: 1.5;
+      font-size: 0.96rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .card-tag {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .card-link {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .principles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .principle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .principle strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.96rem;
+    }
+    .principle span {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .waitlist-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 580px;
+    }
+    .waitlist-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    input[type="email"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-family: var(--font);
+    }
+    input[type="email"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .status.ok {
+      display: block;
+      background: var(--ok-soft);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: var(--ok);
+    }
+    .status.err {
+      display: block;
+      background: var(--err-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: var(--err);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 64px;
+      padding: 24px 22px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 56px 0 44px; }
+      .nav-links .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="/prev">
+        <span class="mark">PV</span>
+        <span>PREV</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="#suite">Suite</a>
+        <a class="hide-sm" href="#how">Why PREV</a>
+        <a href="/desk">PREV Desk</a>
+        <a class="nav-cta" href="#join">Join</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span>Evidence-Based Preventive Pods &bull; India</div>
+      <h1>Train first.<br />Stay out of the bed.</h1>
+      <p class="lead">
+        PREV connects your daily fitness, real baseline labs, neighborhood pods, verified doctors, and tamper-proof prescriptions in one calm system.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#join">Join Early Access</a>
+        <a class="btn btn-ghost" href="/desk">Open PREV Desk &rarr;</a>
+      </div>
+    </section>
+
+    <section class="block" id="suite">
+      <div class="section-label">The Ecosystem</div>
+      <h2>Three focused apps. One chain of trust.</h2>
+      <p class="section-desc">
+        Built for everyday consistency first — and clinically verified underneath when you need labs, a doctor, or a prescription filled.
+      </p>
+      <div class="grid-3">
+        <article class="card">
+          <div>
+            <div class="card-tag">01 / PATIENT</div>
+            <h3>PREV Pass</h3>
+            <p>Your fitness-first companion and offline Rx vault. Track habits and baselines, carry signed prescriptions, and share verified timelines when it matters.</p>
+          </div>
+          <span class="card-link">iOS &amp; Android companion</span>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-tag">02 / CLINICIAN</div>
+            <h3>PREV Doc</h3>
+            <p>Credential vault, 4-track skillwise score, QR procedural logbook, and verified prescribing — built strictly for modern evidence-based doctors.</p>
+          </div>
+          <a class="card-link" href="/">Open PREV Doc &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-tag">03 / COUNTER</div>
+            <h3>PREV Desk</h3>
+            <p>Zero-install web and tablet counter for clinics and pharmacies. Atomic QR dispense, Jan Aushadhi generic lookup, claim defense packets, and H1/X registers.</p>
+          </div>
+          <a class="card-link" href="/desk">Launch PREV Desk &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="how">
+      <div class="section-label">Why PREV</div>
+      <h2>No commission targets. No guesswork.</h2>
+      <div class="principles">
+        <div class="principle">
+          <strong>Evidence only</strong>
+          <span>Modern preventive medicine anchored in BP, HbA1c, lipids, vaccinations, and measurable training — zero hype or shortcuts.</span>
+        </div>
+        <div class="principle">
+          <strong>Jan Aushadhi first</strong>
+          <span>Pharmacy-lite pods guide chronic care toward affordable generic molecules instead of inflated retail markups.</span>
+        </div>
+        <div class="principle">
+          <strong>Claim defense ready</strong>
+          <span>Blinded hash-chained timelines prove documented OPD continuity to protect families from unfair claim rejections.</span>
+        </div>
+        <div class="principle">
+          <strong>Zero raw PHI stored</strong>
+          <span>Cryptographic verification runs on blinded tokens and signed hashes — your personal identity stays yours.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="join">
+      <div class="section-label">Early Access</div>
+      <div class="waitlist-box">
+        <h2>Get notified when Pod 1 opens.</h2>
+        <p class="section-desc" style="margin-bottom:0;">
+          Leave your email for early access to PREV Pass, neighborhood screening cohorts, and verified doctor onboarding.
+        </p>
+        <form class="waitlist-form" id="waitlist-form">
+          <input id="waitlist-email" type="email" required placeholder="you@domain.com" autocomplete="email" />
+          <button class="btn btn-primary" type="submit" id="waitlist-btn">Notify me</button>
+        </form>
+        <div class="status" id="waitlist-status"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>PREV</strong> &bull; Verified by MedLedger &bull; Zero raw PHI stored on server
+  </footer>
+
+  <script>
+    const form = document.getElementById("waitlist-form");
+    const emailInput = document.getElementById("waitlist-email");
+    const statusEl = document.getElementById("waitlist-status");
+    const submitBtn = document.getElementById("waitlist-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      if (!email) return;
+      submitBtn.disabled = true;
+      statusEl.className = "status";
+      try {
+        const res = await fetch("/api/waitlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Could not save your email.");
+        }
+        statusEl.className = "status ok";
+        statusEl.textContent = data.status === "already_registered"
+          ? "You're already on the PREV early access list."
+          : "You're in. We'll reach out when Pod 1 opens.";
+        form.reset();
+      } catch (err) {
+        statusEl.className = "status err";
+        statusEl.textContent = err.message || "Network error. Please try again shortly.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
