@@ -87,6 +87,11 @@ def serve_landing():
     return FileResponse(BASE_DIR / "index.html")
 
 
+@app.get("/desk", include_in_schema=False)
+def serve_desk():
+    return FileResponse(BASE_DIR / "desk.html")
+
+
 @app.get("/favicon.svg", include_in_schema=False)
 def serve_favicon():
     return FileResponse(BASE_DIR / "favicon.svg", media_type="image/svg+xml")

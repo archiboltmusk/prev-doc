@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PREV Desk — Pharmacy &amp; Clinic Counter</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #12161b;
+      --surface-2: #181d24;
+      --border: #242b35;
+      --text: #f3f5f7;
+      --muted: #8f9aa8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --err: #ef4444;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 13, 16, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+    }
+    .topbar {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .brand-sub {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.84rem;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    main {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      flex: 1;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #3a4554; }
+    .tab-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .desc {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 12px 0 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: var(--font);
+    }
+    input.mono, textarea.mono { font-family: var(--mono); font-size: 0.82rem; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #06131c;
+    }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .result {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .result.ok { border-color: rgba(34, 197, 94, 0.45); background: var(--ok-soft); }
+    .result.err { border-color: rgba(239, 68, 68, 0.45); background: var(--err-soft); }
+    .result.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--warn-soft); }
+    .kv {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 6px 10px;
+      margin-top: 8px;
+    }
+    .k { color: var(--muted); }
+    .v { font-family: var(--mono); word-break: break-all; font-size: 0.8rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    pre {
+      margin: 12px 0 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #c8d3e0;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    @media (max-width: 600px) {
+      .row { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-mark">PV</span>
+        <span>PREV Desk</span>
+        <span class="brand-sub">Clinic &amp; Pharmacy Counter</span>
+      </div>
+      <div class="status-pill"><span class="dot"></span><span id="conn-label">MedLedger v2 Rail Ready</span></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="rx" type="button">Verify &amp; Dispense</button>
+      <button class="tab-btn" data-tab="ja" type="button">Jan Aushadhi Lookup</button>
+      <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
+      <button class="tab-btn" data-tab="audit" type="button">H1/X Register &amp; Revocations</button>
+    </div>
+
+    <section class="panel active" id="panel-rx">
+      <div class="grid">
+        <div class="card">
+          <h2>1. Verify Signed QR Prescription</h2>
+          <p class="desc">Paste the 64-character <code>event_hash</code> or the raw v2 QR JSON payload from PREV Pass.</p>
+          <label for="rx-input">Event Hash or QR Payload</label>
+          <textarea id="rx-input" class="mono" rows="3" placeholder="Paste event_hash or JSON QR payload..."></textarea>
+          <button class="btn" id="btn-verify" type="button">Verify Prescription</button>
+          <div id="verify-out"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. Atomic Single-Fill Dispense</h2>
+          <p class="desc">Blocks duplicate fills (HTTP 409) and screenshot fills on Schedule H1/X drugs (HTTP 403).</p>
+          <div class="row">
+            <div>
+              <label for="disp-pharmacy">Pharmacy / Pod ID</label>
+              <input id="disp-pharmacy" class="mono" placeholder="pod-purulia-01" value="pod-purulia-01" />
+            </div>
+            <div>
+              <label for="disp-bearer">Bearer Level</label>
+              <select id="disp-bearer">
+                <option value="APP_BOUND">APP_BOUND (Live QR)</option>
+                <option value="BEARER_ATTESTED">BEARER_ATTESTED (Screenshot)</option>
+              </select>
+            </div>
+          </div>
+          <label for="disp-nonce">Presentation Nonce</label>
+          <input id="disp-nonce" class="mono" placeholder="nonce from live QR" />
+          <button class="btn" id="btn-dispense" type="button">Record Dispense</button>
+          <div id="dispense-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-ja">
+      <div class="card">
+        <h2>Jan Aushadhi Generic Lookup</h2>
+        <p class="desc">Starter local NCD index for pharmacy-lite pods. Verify live price and stock at the nearest Jan Aushadhi Kendra.</p>
+        <div class="row">
+          <div>
+            <label for="ja-query">Generic, Brand Alias, or Program</label>
+            <input id="ja-query" placeholder="e.g. telma, bp, diabetes, lipid, thyroid" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn" id="btn-ja-search" type="button">Search Generics</button>
+          </div>
+        </div>
+        <div id="ja-out"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-claim">
+      <div class="card">
+        <h2>OPD-to-IPD Claim Defense Packet</h2>
+        <p class="desc">Verifies the blinded <code>prev_event_hash</code> chain and exports a signed SHA-256 + HMAC timeline packet to counter OPD-vs-IPD claim rejections.</p>
+        <div class="row">
+          <div>
+            <label for="claim-token">Blinded Patient Token</label>
+            <input id="claim-token" class="mono" placeholder="patient_token (min 16 chars)" />
+          </div>
+          <div>
+            <label for="claim-hours">Window (Hours)</label>
+            <input id="claim-hours" type="number" min="1" max="8760" value="720" />
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn" id="btn-claim" type="button">Generate Signed Packet</button>
+          <button class="btn secondary" id="btn-claim-dl" type="button" disabled>Download JSON</button>
+        </div>
+        <div id="claim-out"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-audit">
+      <div class="grid">
+        <div class="card">
+          <h2>Statutory H1/X Register (CSV)</h2>
+          <p class="desc">Exports audit-ready Schedule H1/X dispense entries linked to verified NMR IDs and receipt hashes.</p>
+          <label for="audit-pharmacy">Pharmacy / Pod ID</label>
+          <input id="audit-pharmacy" class="mono" value="pod-purulia-01" />
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" id="btn-h1-load" type="button">Preview CSV</button>
+            <button class="btn secondary" id="btn-h1-dl" type="button" disabled>Download CSV</button>
+          </div>
+          <div id="h1-out"></div>
+        </div>
+
+        <div class="card">
+          <h2>Key &amp; Consent Revocation Delta</h2>
+          <p class="desc">Offline delta sync feed for revoked signing keys and consent artefacts.</p>
+          <label for="rev-since">Since Delta Seq</label>
+          <input id="rev-since" type="number" min="0" value="0" />
+          <button class="btn" id="btn-rev" type="button">Fetch Revocations</button>
+          <div id="rev-out"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>PREV Desk</strong> &bull; Verified by MedLedger &bull; Zero raw PHI stored on server
+  </footer>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let lastPacket = null;
+    let lastCsv = "";
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseRxInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return { eventHash: "", nonce: "" };
+      if (trimmed.startsWith("{")) {
+        try {
+          const obj = JSON.parse(trimmed);
+          return {
+            eventHash: obj.event_hash || obj.ph || "",
+            nonce: obj.nonce || obj.n || "",
+          };
+        } catch {
+          return { eventHash: "", nonce: "" };
+        }
+      }
+      return { eventHash: trimmed, nonce: "" };
+    }
+
+    document.getElementById("btn-verify").addEventListener("click", async () => {
+      const out = document.getElementById("verify-out");
+      const parsed = parseRxInput(document.getElementById("rx-input").value);
+      if (parsed.nonce) document.getElementById("disp-nonce").value = parsed.nonce;
+      if (!parsed.eventHash) {
+        out.innerHTML = '<div class="result warn">Enter a valid event_hash or v2 QR JSON payload.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/v1/rx/verify/${encodeURIComponent(parsed.eventHash)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Verification failed")}</div>`;
+          return;
+        }
+        const cls = data.valid ? "ok" : "warn";
+        out.innerHTML = `
+          <div class="result ${cls}">
+            <strong>${data.valid ? "VALID FOR DISPENSE" : "NOT VALID / BLOCKED"}</strong>
+            <div class="kv">
+              <div class="k">NMR ID</div><div class="v">${esc(data.nmr_id || "—")} (${data.nmr_verified ? "verified" : "unverified"})</div>
+              <div class="k">Schedule</div><div class="v">${esc(data.schedule_class)} (${esc(data.consult_mode)})</div>
+              <div class="k">Fills</div><div class="v">${data.fills_used} / ${data.max_fills}</div>
+              <div class="k">Key Active</div><div class="v">${data.key_active ? "Yes" : "No"}</div>
+              <div class="k">Expired / Revoked</div><div class="v">${data.expired ? "Yes" : "No"} / ${data.revoked ? "Yes" : "No"}</div>
+            </div>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-dispense").addEventListener("click", async () => {
+      const out = document.getElementById("dispense-out");
+      const parsed = parseRxInput(document.getElementById("rx-input").value);
+      const pharmacyId = document.getElementById("disp-pharmacy").value.trim();
+      const bearerLevel = document.getElementById("disp-bearer").value;
+      const nonce = document.getElementById("disp-nonce").value.trim();
+      if (!parsed.eventHash || !pharmacyId || !nonce) {
+        out.innerHTML = '<div class="result warn">Provide event_hash, pharmacy ID, and presentation nonce.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/v1/rx/${encodeURIComponent(parsed.eventHash)}/dispense`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pharmacy_id: pharmacyId, nonce, bearer_level: bearerLevel }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>Blocked (HTTP ${res.status}):</strong> ${esc(data.detail || "Dispense denied")}</div>`;
+          return;
+        }
+        out.innerHTML = `
+          <div class="result ok">
+            <strong>DISPENSED — Fill #${data.fill_number}</strong> (${data.fills_remaining} remaining)
+            <div class="kv">
+              <div class="k">Receipt Hash</div><div class="v">${esc(data.receipt_hash)}</div>
+              <div class="k">Flags</div><div class="v">${esc((data.flags_raised || []).join(", ") || "None")}</div>
+            </div>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    async function loadJanAushadhi() {
+      const q = document.getElementById("ja-query").value.trim();
+      const out = document.getElementById("ja-out");
+      try {
+        const res = await fetch(`${API_BASE}/v1/jan-aushadhi/lookup?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!data.items || data.items.length === 0) {
+          out.innerHTML = '<div class="result warn">No matches in starter index. Try "bp", "diabetes", "lipid", or "thyroid".</div>';
+          return;
+        }
+        const rows = data.items
+          .map(
+            (item) => `
+          <tr>
+            <td><strong>${esc(item.generic_name)}</strong></td>
+            <td>${esc(item.therapeutic_class)}</td>
+            <td>${esc(item.chronic_program)}</td>
+            <td><span class="badge ${item.on_site_pod_stock ? "ok" : "warn"}">${item.on_site_pod_stock ? "On-site starter kit" : "Jan Aushadhi Kendra"}</span></td>
+          </tr>`
+          )
+          .join("");
+        out.innerHTML = `
+          <table>
+            <thead><tr><th>Generic Molecule</th><th>Class</th><th>Program</th><th>Fulfillment</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    }
+    document.getElementById("btn-ja-search").addEventListener("click", loadJanAushadhi);
+    loadJanAushadhi();
+
+    document.getElementById("btn-claim").addEventListener("click", async () => {
+      const token = document.getElementById("claim-token").value.trim();
+      const hours = Number(document.getElementById("claim-hours").value || 720);
+      const out = document.getElementById("claim-out");
+      const dl = document.getElementById("btn-claim-dl");
+      if (!token) {
+        out.innerHTML = '<div class="result warn">Enter a blinded patient_token.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/v1/patients/${encodeURIComponent(token)}/claim-defense-packet?since_hours=${hours}`);
+        const data = await res.json();
+        if (!res.ok) {
+          dl.disabled = true;
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Packet failed")}</div>`;
+          return;
+        }
+        lastPacket = data;
+        dl.disabled = false;
+        out.innerHTML = `
+          <div class="result ${data.hash_chain_intact ? "ok" : "err"}">
+            <strong>${data.hash_chain_intact ? "HASH CHAIN INTACT" : "CHAIN BREAK DETECTED"}</strong> (${data.event_count} events)
+            <div class="kv">
+              <div class="k">Packet Hash</div><div class="v">${esc(data.packet_hash)}</div>
+              <div class="k">HMAC Signature</div><div class="v">${esc(data.packet_hmac_sig)}</div>
+            </div>
+            <pre>${esc(JSON.stringify(data.timeline, null, 2))}</pre>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-claim-dl").addEventListener("click", () => {
+      if (!lastPacket) return;
+      const blob = new Blob([JSON.stringify(lastPacket, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prev-claim-defense-${lastPacket.packet_hash.slice(0, 8)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btn-h1-load").addEventListener("click", async () => {
+      const pharmacyId = document.getElementById("audit-pharmacy").value.trim();
+      const out = document.getElementById("h1-out");
+      const dl = document.getElementById("btn-h1-dl");
+      try {
+        const res = await fetch(`${API_BASE}/v1/pharmacies/${encodeURIComponent(pharmacyId)}/h1-register.csv`);
+        lastCsv = await res.text();
+        dl.disabled = false;
+        out.innerHTML = `<pre>${esc(lastCsv)}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-h1-dl").addEventListener("click", () => {
+      if (!lastCsv) return;
+      const blob = new Blob([lastCsv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prev-h1-register.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btn-rev").addEventListener("click", async () => {
+      const since = Number(document.getElementById("rev-since").value || 0);
+      const out = document.getElementById("rev-out");
+      try {
+        const res = await fetch(`${API_BASE}/v1/revocations?since=${since}`);
+        const data = await res.json();
+        out.innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
