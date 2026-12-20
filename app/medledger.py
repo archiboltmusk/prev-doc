@@ -603,6 +603,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["telmisartan", "telma", "tazloc", "bp"],
         "chronic_program": "CVD / Hypertension",
         "on_site_pod_stock": False,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first when batch QC verified; recheck BP in 2–4 wks on switch.",
     },
     {
         "generic_name": "Amlodipine 5mg Tablet",
@@ -610,6 +613,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["amlodipine", "amlokind", "stamlo", "bp"],
         "chronic_program": "CVD / Hypertension",
         "on_site_pod_stock": True,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first; standard first-line NCD molecule.",
     },
     {
         "generic_name": "Atorvastatin 10mg / 20mg Tablet",
@@ -617,6 +623,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["atorvastatin", "atorva", "lipitor", "cholesterol", "lipid"],
         "chronic_program": "CVD / Dyslipidemia",
         "on_site_pod_stock": False,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first; confirm lipid panel at 8–12 wks.",
     },
     {
         "generic_name": "Metformin 500mg SR Tablet",
@@ -624,6 +633,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["metformin", "glycomet", "glucophage", "diabetes"],
         "chronic_program": "Type 2 Diabetes",
         "on_site_pod_stock": True,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first; track fasting glucose / HbA1c trend.",
     },
     {
         "generic_name": "Glimepiride 1mg / 2mg Tablet",
@@ -631,6 +643,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["glimepiride", "amaryl", "glimy", "diabetes"],
         "chronic_program": "Type 2 Diabetes",
         "on_site_pod_stock": False,
+        "nti_flag": True,
+        "qc_status": "comparator_optional",
+        "comparator_note": "Keep consistent brand/batch; watch for hypoglycemia or glycemic drift.",
     },
     {
         "generic_name": "Levothyroxine Sodium 50mcg Tablet",
@@ -638,6 +653,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["levothyroxine", "thyronorm", "eltroxin", "thyroid"],
         "chronic_program": "Hypothyroidism",
         "on_site_pod_stock": False,
+        "nti_flag": True,
+        "qc_status": "comparator_optional",
+        "comparator_note": "Narrow therapeutic index: retain comparator brand unless TSH checked 6–8 wks post-switch.",
     },
     {
         "generic_name": "Pantoprazole 40mg Tablet",
@@ -645,6 +663,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["pantoprazole", "pan 40", "pantocid", "acidity"],
         "chronic_program": "GI Starter Kit",
         "on_site_pod_stock": True,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first for short-course GI relief.",
     },
     {
         "generic_name": "Aspirin 75mg Gastro-Resistant Tablet",
@@ -652,6 +673,9 @@ _STARTER_JAN_AUSHADHI_INDEX: List[dict[str, Any]] = [
         "common_aliases": ["aspirin", "ecosprin", "cvd"],
         "chronic_program": "CVD Secondary Prevention",
         "on_site_pod_stock": True,
+        "nti_flag": False,
+        "qc_status": "verify_batch_at_kendra",
+        "comparator_note": "Generic first; verify gastro-resistant coating batch.",
     },
 ]
 
@@ -673,7 +697,7 @@ def lookup_jan_aushadhi_generics(q: str = Query(default="", max_length=80)):
     return {
         "query": q,
         "catalog_type": "starter_local_index",
-        "fulfillment_model": "jan_aushadhi_pharmacy_lite",
+        "fulfillment_model": "batch_verified_generic_first",
         "verify_price_and_stock_at_kendra": True,
         "count": len(matches),
         "items": [
@@ -682,6 +706,9 @@ def lookup_jan_aushadhi_generics(q: str = Query(default="", max_length=80)):
                 "therapeutic_class": m["therapeutic_class"],
                 "chronic_program": m["chronic_program"],
                 "on_site_pod_stock": m["on_site_pod_stock"],
+                "nti_flag": m["nti_flag"],
+                "qc_status": m["qc_status"],
+                "comparator_note": m["comparator_note"],
             }
             for m in matches
         ],

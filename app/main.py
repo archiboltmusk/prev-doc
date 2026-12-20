@@ -46,6 +46,7 @@ def get_db():
 class WaitlistIn(BaseModel):
     email: EmailStr
     reg_no: Optional[str] = None
+    tier: Optional[str] = None
 
 
 class SimulateIn(BaseModel):
@@ -102,6 +103,12 @@ def serve_favicon():
     return FileResponse(BASE_DIR / "favicon.svg", media_type="image/svg+xml")
 
 
+@app.get("/robots.txt", include_in_schema=False)
+def serve_robots():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("User-agent: *\nAllow: /\nAllow: /prev\nAllow: /desk\n")
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "service": "PREV Doc"}
@@ -111,11 +118,12 @@ def health():
 def join_waitlist(payload: WaitlistIn, db: Session = Depends(get_db)):
     existing = db.query(WaitlistSignup).filter(WaitlistSignup.email == payload.email).first()
     if existing:
-        return {"status": "already_registered", "email": existing.email}
-    entry = WaitlistSignup(email=payload.email, reg_no=payload.reg_no)
+        return {"status": "already_registered", "email": existing.email, "tier": payload.tier}
+    saved_ref = payload.reg_no or (f"tier:{payload.tier}" if payload.tier else None)
+    entry = WaitlistSignup(email=payload.email, reg_no=saved_ref)
     db.add(entry)
     db.commit()
-    return {"status": "queued", "email": entry.email}
+    return {"status": "queued", "email": entry.email, "tier": payload.tier}
 
 
 @app.post("/api/score/simulate")

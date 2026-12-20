@@ -654,7 +654,11 @@
           <p class="desc">Paste the 64-character <code>event_hash</code> or the raw v2 QR JSON payload from PREV Pass.</p>
           <label for="rx-input">Event Hash or QR Payload</label>
           <textarea id="rx-input" class="mono" rows="3" placeholder="Paste event_hash or JSON QR payload..."></textarea>
-          <button class="btn" id="btn-verify" type="button">Verify Prescription</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn" id="btn-verify" type="button">Verify Prescription</button>
+            <button class="btn secondary" id="btn-scan-qr" type="button">Scan Live QR</button>
+          </div>
+          <video id="qr-video" playsinline muted style="display:none;width:100%;max-height:220px;border-radius:14px;margin-top:12px;border:1px solid rgba(255,255,255,0.16);object-fit:cover;"></video>
           <div id="verify-out"></div>
         </div>
 
@@ -722,6 +726,7 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn" id="btn-claim" type="button">Generate Signed Packet</button>
           <button class="btn secondary" id="btn-claim-dl" type="button" disabled>Download JSON</button>
+          <button class="btn secondary" id="btn-claim-print" type="button" disabled>Print / Save PDF</button>
         </div>
         <div id="claim-out"></div>
       </div>
@@ -893,16 +898,19 @@
           .map(
             (item) => `
           <tr>
-            <td><strong>${esc(item.generic_name)}</strong></td>
+            <td>
+              <strong>${esc(item.generic_name)}</strong>
+              <div style="font-size:0.75rem;color:var(--ink-3);margin-top:3px;">${esc(item.comparator_note || "")}</div>
+            </td>
             <td>${esc(item.therapeutic_class)}</td>
-            <td>${esc(item.chronic_program)}</td>
+            <td><span class="badge ${item.nti_flag ? "warn" : "ok"}">${item.nti_flag ? "NTI Comparator" : "Generic First"}</span></td>
             <td><span class="badge ${item.on_site_pod_stock ? "ok" : "warn"}">${item.on_site_pod_stock ? "On-site starter kit" : "Jan Aushadhi Kendra"}</span></td>
           </tr>`
           )
           .join("");
         out.innerHTML = `
           <table>
-            <thead><tr><th>Generic Molecule</th><th>Class</th><th>Program</th><th>Fulfillment</th></tr></thead>
+            <thead><tr><th>Generic Molecule &amp; QC Note</th><th>Class</th><th>Policy</th><th>Fulfillment</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>`;
       } catch (e) {
@@ -917,6 +925,7 @@
       const hours = Number(document.getElementById("claim-hours").value || 720);
       const out = document.getElementById("claim-out");
       const dl = document.getElementById("btn-claim-dl");
+      const pr = document.getElementById("btn-claim-print");
       if (!token) {
         out.innerHTML = '<div class="result warn">Enter a blinded patient_token.</div>';
         return;
@@ -926,11 +935,13 @@
         const data = await res.json();
         if (!res.ok) {
           dl.disabled = true;
+          pr.disabled = true;
           out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Packet failed")}</div>`;
           return;
         }
         lastPacket = data;
         dl.disabled = false;
+        pr.disabled = false;
         out.innerHTML = `
           <div class="result ${data.hash_chain_intact ? "ok" : "err"}">
             <strong>${data.hash_chain_intact ? "HASH CHAIN INTACT" : "CHAIN BREAK DETECTED"}</strong> (${data.event_count} events)
@@ -954,6 +965,46 @@
       a.download = `prev-claim-defense-${lastPacket.packet_hash.slice(0, 8)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btn-claim-print").addEventListener("click", () => {
+      if (!lastPacket) return;
+      const rows = (lastPacket.timeline || []).map((ev, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(ev.issued_at_utc)}</td>
+          <td>${esc(ev.event_type)} (${esc(ev.consult_mode)})</td>
+          <td>${esc(ev.schedule_class || "—")}</td>
+          <td>${esc(ev.dispense_count)}</td>
+          <td style="font-family:monospace;font-size:11px;word-break:break-all;">${esc(ev.event_hash)}</td>
+        </tr>`).join("");
+      const win = window.open("", "_blank");
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html><head><title>PREV Claim Defense Packet</title>
+        <style>body{font-family:-apple-system,Segoe UI,sans-serif;padding:32px;color:#111;max-width:900px;margin:0 auto}
+        h1{margin:0 0 6px;font-size:22px}p.sub{color:#555;margin:0 0 20px;font-size:13px}
+        .meta{background:#f4f6f9;padding:14px 16px;border-radius:10px;font-size:12px;margin-bottom:20px;line-height:1.6}
+        table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:22px}
+        th,td{border:1px solid #d5dbe3;padding:8px;text-align:left}th{background:#f4f6f9}
+        .check{border-top:1px solid #d5dbe3;padding-top:16px;font-size:12px;line-height:1.7}
+        @media print{button{display:none}}</style></head><body>
+        <h1>PREV — OPD-to-IPD Claim Defense Packet</h1>
+        <p class="sub">Verified by MedLedger • Zero raw PHI stored on server • Attach patient-decrypted Rx notes when filing.</p>
+        <div class="meta">
+          <strong>Hash Chain Intact:</strong> ${lastPacket.hash_chain_intact ? "YES" : "NO"} &nbsp;|&nbsp;
+          <strong>Events:</strong> ${lastPacket.event_count} &nbsp;|&nbsp;
+          <strong>Window:</strong> ${lastPacket.window_hours}h<br/>
+          <strong>Packet SHA-256:</strong> <code>${esc(lastPacket.packet_hash)}</code><br/>
+          <strong>HMAC Signature:</strong> <code>${esc(lastPacket.packet_hmac_sig)}</code>
+        </div>
+        <table><thead><tr><th>#</th><th>UTC Timestamp</th><th>Event</th><th>Class</th><th>Fills</th><th>Event Hash</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="check"><strong>Pre-Submission Checklist:</strong><br/>
+          &#9744; Confirm pre-existing conditions disclosed match discharge summary wording<br/>
+          &#9744; Attach itemized hospital bill and verify zero unadministered medicines billed<br/>
+          &#9744; Escalate internally within 15 days; Insurance Ombudsman available after 30 days</div>
+        <p style="margin-top:18px;"><button onclick="window.print()">Print / Save PDF</button></p>
+        </body></html>`);
+      win.document.close();
     });
 
     document.getElementById("btn-h1-load").addEventListener("click", async () => {
@@ -990,6 +1041,53 @@
         out.innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
       } catch (e) {
         out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+    let qrStream = null;
+    const scanBtn = document.getElementById("btn-scan-qr");
+    const qrVideo = document.getElementById("qr-video");
+    function stopQrScan() {
+      if (qrStream) {
+        qrStream.getTracks().forEach((t) => t.stop());
+        qrStream = null;
+      }
+      qrVideo.style.display = "none";
+      scanBtn.textContent = "Scan Live QR";
+    }
+    scanBtn.addEventListener("click", async () => {
+      const out = document.getElementById("verify-out");
+      if (qrStream) {
+        stopQrScan();
+        return;
+      }
+      if (!("BarcodeDetector" in window)) {
+        out.innerHTML = '<div class="result warn">Native camera QR scan requires Chrome/Edge/Android WebView. Paste the QR JSON payload above on desktop Safari.</div>';
+        return;
+      }
+      try {
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        qrVideo.srcObject = qrStream;
+        qrVideo.style.display = "block";
+        scanBtn.textContent = "Stop Camera";
+        await qrVideo.play();
+        const loop = async () => {
+          if (!qrStream) return;
+          try {
+            const codes = await detector.detect(qrVideo);
+            if (codes.length > 0 && codes[0].rawValue) {
+              document.getElementById("rx-input").value = codes[0].rawValue;
+              stopQrScan();
+              document.getElementById("btn-verify").click();
+              return;
+            }
+          } catch {}
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      } catch (err) {
+        stopQrScan();
+        out.innerHTML = `<div class="result err">Camera unavailable: ${esc(err.message)}</div>`;
       }
     });
   </script>
