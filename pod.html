@@ -484,7 +484,22 @@
       const expired = (isV3 || isV2) && Number(p.exp) < nowSec;
       const seenNonces = JSON.parse(localStorage.getItem("pod_qr_nonces") || "[]");
       const replayed = (isV3 || isV2) && seenNonces.includes(p.nonce);
-      const ok = cryptoOk && !expired && !replayed;
+
+      const pinnedKeys = JSON.parse(localStorage.getItem("pod_qr_pinned_keys") || "{}");
+      let pinState = "unpinned";
+      if (cryptoOk && isV3 && tok !== "pt-anon") {
+        if (!pinnedKeys[tok]) {
+          pinnedKeys[tok] = p.pub;
+          localStorage.setItem("pod_qr_pinned_keys", JSON.stringify(pinnedKeys));
+          pinState = "newly_pinned";
+        } else if (pinnedKeys[tok] === p.pub) {
+          pinState = "match";
+        } else {
+          pinState = "mismatch";
+        }
+      }
+
+      const ok = cryptoOk && !expired && !replayed && pinState !== "mismatch";
 
       if (ok && (isV3 || isV2)) {
         seenNonces.unshift(p.nonce);
@@ -492,15 +507,25 @@
       }
 
       const statusText = !cryptoOk ? (isV3 ? "INVALID SIG" : "DIGEST MISMATCH")
+        : pinState === "mismatch" ? "KEY MISMATCH"
         : expired ? "EXPIRED QR"
         : replayed ? "REPLAY BLOCKED"
         : isV3 ? "P-256 VERIFIED (v3)"
         : isV2 ? "VERIFIED (v2)"
         : "LEGACY (v1)";
 
+      const pinBadge = pinState === "newly_pinned"
+        ? `<span class="badge ok">KEY PINNED</span>`
+        : pinState === "match"
+        ? `<span class="badge ok">PINNED KEY MATCH</span>`
+        : pinState === "mismatch"
+        ? `<span class="badge err">DIFFERENT DEVICE</span><button class="mini" id="btn-qr-reset-pin" type="button">Reset Pin</button>`
+        : "";
+
       out.innerHTML = `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span class="badge ${ok ? "ok" : "err"}">${statusText}</span>
+          ${pinBadge}
           <span class="badge ok">Token: ${esc(tok)}</span>
           <span class="badge ok">Score ${esc(p.score)}/100 · ${esc(p.tier)}</span>
           <span class="badge ${p.stepsOk ? "ok" : "warn"}">Steps ${p.stepsOk ? "≥8k" : "<8k"}</span>
@@ -508,6 +533,17 @@
           <span class="badge ${p.sleepOk ? "ok" : "warn"}">Sleep ${p.sleepOk ? "≥7h" : "<7h"}</span>
           <span class="badge ${p.bpFlag === "Optimal" ? "ok" : "warn"}">BP: ${esc(p.bpFlag || "none")}</span>
         </div>`;
+
+      const resetBtn = document.getElementById("btn-qr-reset-pin");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          const pk = JSON.parse(localStorage.getItem("pod_qr_pinned_keys") || "{}");
+          delete pk[tok];
+          localStorage.setItem("pod_qr_pinned_keys", JSON.stringify(pk));
+          out.innerHTML = `<span class="badge warn">Pin cleared for ${esc(tok)} — scan again to re-enroll new device.</span>`;
+        });
+      }
+
       qrCheckins.unshift({ date: p.date || new Date().toISOString().slice(0,10), tok, score: p.score, tier: p.tier, bpFlag: p.bpFlag || "none", ok, label: statusText });
       localStorage.setItem("pod_qr_checkins", JSON.stringify(qrCheckins.slice(0, 100)));
       renderQrTable();
@@ -525,7 +561,7 @@
     });
     document.getElementById("btn-qr-stop").addEventListener("click", stopQrCamera);
     document.getElementById("btn-qr-csv").addEventListener("click", () => {
-      downloadCsv("prev-pod-fitness-qr.csv", ["date","score","tier","bp_flag","digest","verified"], qrCheckins.map((r) => [r.date, r.score, r.tier, r.bpFlag, r.digest, r.ok]));
+      downloadCsv("prev-pod-fitness-qr.csv", ["date","token","score","tier","bp_flag","status","verified"], qrCheckins.map((r) => [r.date, r.tok, r.score, r.tier, r.bpFlag, r.label, r.ok]));
     });
     document.getElementById("btn-qr-scan").addEventListener("click", async () => {
       const out = document.getElementById("qr-result");
