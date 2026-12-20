@@ -126,6 +126,11 @@ def serve_admin_console():
     return FileResponse(BASE_DIR / "admin.html")
 
 
+@app.get("/privacy", include_in_schema=False)
+def serve_privacy():
+    return FileResponse(BASE_DIR / "privacy.html")
+
+
 @app.get("/api/admin/overview")
 def admin_overview(
     token: Optional[str] = None,

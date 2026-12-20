@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PREV Fitness — Privacy &amp; Health Data Policy</title>
+  <meta name="description" content="On-device privacy policy and Health Connect / Apple HealthKit Limited Use disclosure for PREV Fitness." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #050609;
+      --glass: rgba(255, 255, 255, 0.06);
+      --stroke: rgba(255, 255, 255, 0.14);
+      --mint: #33e0a6;
+      --cyan: #47c8ff;
+      --text: #f4f7fb;
+      --muted: rgba(244, 247, 251, 0.72);
+      --subtle: rgba(244, 247, 251, 0.48);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      background:
+        radial-gradient(620px circle at 15% 10%, rgba(51, 224, 166, 0.18), transparent 60%),
+        radial-gradient(560px circle at 88% 72%, rgba(71, 200, 255, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px 72px;
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--mint);
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 40px);
+      letter-spacing: -0.02em;
+      margin: 8px 0 6px;
+    }
+    .updated { font-size: 13px; color: var(--subtle); margin-bottom: 28px; }
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    h2 { font-size: 17px; margin: 0 0 10px; color: #fff; }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    ul { margin: 8px 0 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--cyan);
+      background: rgba(71, 200, 255, 0.1);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      margin-top: 32px;
+      font-size: 12.5px;
+      color: var(--subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">PREV Ecosystem · Privacy</div>
+    <h1>Privacy &amp; Health Data Policy</h1>
+    <div class="updated">Effective December 20, 2026 · Zero Server PHI Architecture</div>
+
+    <section class="card">
+      <h2>1. On-Device Processing Only</h2>
+      <p>PREV Fitness reads wearable and health metrics (steps, active minutes, calories, distance, floors, resting heart rate, HRV, VO₂ max, sleep stages, SpO₂, respiratory rate, blood glucose, body composition, and blood pressure) directly from <strong>Apple HealthKit</strong> or <strong>Android Health Connect</strong> strictly on your device to compute your Consistency Score, Recovery, Sleep, Strain, Energy, and 28-day personal baselines.</p>
+      <p><strong>No raw health records (PHI) are uploaded to PREV servers.</strong> On iOS, local records are protected with <code>.completeFileProtection</code>. On Android, local records use Keystore-backed AES-256 <code>EncryptedSharedPreferences</code> (release builds refuse unencrypted fallback).</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Google Health Connect &amp; Apple HealthKit Limited Use</h2>
+      <ul>
+        <li>Health data is accessed solely to provide or improve user-facing fitness and preventive wellness features inside PREV Fitness.</li>
+        <li>We <strong>never</strong> sell, rent, or transfer health data to advertisers, data brokers, or third-party marketing platforms.</li>
+        <li>We <strong>never</strong> use health data for advertising, creditworthiness, insurance underwriting, or training external AI models.</li>
+        <li>Background reads (<code>READ_HEALTH_DATA_IN_BACKGROUND</code> on Android; <code>HKObserverQuery</code> on iOS) only refresh your on-device daily snapshot history.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Blinded PREV Pod Check-In QR</h2>
+      <p>When you choose to present a Pod Check-In QR at a clinic counter, the payload is signed locally with a device-bound <strong>ECDSA P-256</strong> key and contains only threshold flags (<code>stepsOk</code>, <code>activeOk</code>, <code>sleepOk</code>, <code>bpFlag</code>), your 0–100 score, tier label, expiry timestamp, and a one-time nonce. Raw heart rate, sleep logs, blood pressure numbers, and lab values are never embedded in the QR or transmitted to the pod server.</p>
+      <p>When verified by a PREV Pod, the server records only the blinded check-in summary and pins your public verification key against your pseudonymous patient token to prevent replay and device-spoofing attacks.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. User-Initiated Exports &amp; Deletion</h2>
+      <ul>
+        <li><strong>FHIR R4 Export:</strong> Exporting vitals generates an ABDM-ready JSON bundle solely when you tap Export and choose a destination app.</li>
+        <li><strong>Revoking Access:</strong> You can revoke HealthKit or Health Connect permissions anytime in your device settings.</li>
+        <li><strong>Deleting Data:</strong> Uninstalling PREV Fitness or clearing app storage immediately deletes all locally stored snapshots, workouts, vitals, and signing keys.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>5. Medical Screening Disclaimer</h2>
+      <p>PREV Fitness is a preventive wellness and screening aid — not a medical device or diagnosis. For blood pressure readings of <strong>≥180/120 mmHg</strong> or acute symptoms, seek immediate emergency medical care.</p>
+    </section>
+
+    <footer>
+      <span><a href="/prev">← Back to PREV</a></span>
+      <span>Verified by MedLedger · Zero Raw PHI Stored</span>
+    </footer>
+  </main>
+</body>
+</html>
