@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050608" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PREV Pass" />
+  <title>PREV Pass — Offline Rx Vault &amp; Baselines</title>
+  <link rel="manifest" href="/manifest-pass.json" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #050608;
+      --ink: #f5f7fb;
+      --ink-2: rgba(245, 247, 251, 0.72);
+      --ink-3: rgba(245, 247, 251, 0.44);
+      --glass: linear-gradient(155deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.055) 100%);
+      --stroke: rgba(255,255,255,0.14);
+      --cyan: #67e8f9;
+      --emerald: #4ade80;
+      --emerald-soft: rgba(74, 222, 128, 0.14);
+      --amber: #fcd34d;
+      --amber-soft: rgba(252, 211, 77, 0.12);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.14);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.36;
+    }
+    .orb-1 {
+      width: 72vw; height: 72vw; max-width: 520px; max-height: 520px;
+      top: -18vh; left: -16vw;
+      background: radial-gradient(circle, rgba(103,232,249,0.4), transparent 70%);
+    }
+    .orb-2 {
+      width: 68vw; height: 68vw; max-width: 480px; max-height: 480px;
+      bottom: 8vh; right: -18vw;
+      background: radial-gradient(circle, rgba(74,222,128,0.28), transparent 70%);
+    }
+    .glass {
+      position: relative;
+      background: var(--glass);
+      border: 1px solid var(--stroke);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 18px 46px rgba(0,0,0,0.48);
+      border-radius: 24px;
+      padding: 20px;
+    }
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 18px 16px 110px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .mark {
+      width: 28px; height: 28px; border-radius: 9px;
+      display: grid; place-items: center;
+      font-size: 0.68rem; font-weight: 800;
+      color: #050608;
+      background: linear-gradient(160deg, #fff, #cbd5e1);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
+      padding: 5px 11px; border-radius: 999px;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(74,222,128,0.32);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+    .panel { display: none; }
+    .panel.active { display: grid; gap: 14px; animation: fadeIn 0.28s var(--ease); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .kicker {
+      font-family: var(--mono); font-size: 0.66rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--cyan); margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.55rem; letter-spacing: -0.035em; }
+    h2 { margin: 0 0 8px; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--ink-2); font-size: 0.84rem; line-height: 1.45; }
+    .hero-ring {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    .ring { width: 88px; height: 88px; position: relative; display: grid; place-items: center; }
+    .ring svg { width: 88px; height: 88px; transform: rotate(-90deg); }
+    .ring-val { position: absolute; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .check-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 14px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.28);
+      color: var(--ink); font-size: 0.86rem; font-weight: 500;
+      cursor: pointer; transition: all 0.2s var(--ease);
+    }
+    .check-btn.done {
+      background: var(--emerald-soft);
+      border-color: rgba(74,222,128,0.42);
+      color: var(--emerald);
+    }
+    label {
+      display: block; font-family: var(--mono); font-size: 0.66rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-3); margin: 12px 0 5px;
+    }
+    input, textarea {
+      width: 100%; background: rgba(0,0,0,0.36);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--ink); border-radius: 14px;
+      padding: 11px 13px; font-size: 0.9rem; font-family: var(--font);
+    }
+    input.mono, textarea.mono { font-family: var(--mono); font-size: 0.78rem; }
+    input:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    .btn {
+      margin-top: 12px; width: 100%;
+      padding: 12px 18px; border-radius: 999px; border: 0;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      background: linear-gradient(180deg, #fff, #dbe4f0);
+      color: #050608;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--ink);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .rx-item, .gen-item {
+      padding: 14px; border-radius: 16px;
+      background: rgba(0,0,0,0.32);
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-top: 10px;
+    }
+    .rx-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hash {
+      font-family: var(--mono); font-size: 0.72rem; color: var(--cyan);
+      word-break: break-all; margin: 6px 0;
+    }
+    .badge {
+      font-family: var(--mono); font-size: 0.64rem; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge.ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(74,222,128,0.32); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(252,211,77,0.32); }
+    .actions-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      background: rgba(255,255,255,0.08); color: var(--ink);
+      border: 1px solid rgba(255,255,255,0.14); cursor: pointer;
+    }
+    .mini-btn.del { color: var(--err); border-color: rgba(251,113,133,0.3); }
+    .status {
+      margin-top: 10px; padding: 11px 13px; border-radius: 14px; font-size: 0.82rem;
+    }
+    .status.ok { background: var(--emerald-soft); border: 1px solid rgba(74,222,128,0.38); color: var(--emerald); }
+    .status.err { background: var(--err-soft); border: 1px solid rgba(251,113,133,0.38); color: var(--err); }
+    .status.warn { background: var(--amber-soft); border: 1px solid rgba(252,211,77,0.38); color: var(--amber); }
+
+    /* Floating iOS Liquid Glass Tab Bar */
+    .tabbar-wrap {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 0; right: 0;
+      z-index: 30;
+      display: flex; justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+    .tabbar {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      width: 100%; max-width: 440px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.72);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 18px 42px rgba(0,0,0,0.6);
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--ink-2);
+      padding: 10px 6px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      transition: all 0.22s var(--ease);
+    }
+    .tab.active {
+      background: linear-gradient(180deg, #fff, #dbe4f0);
+      color: #050608;
+    }
+    pre {
+      background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px; border-radius: 14px; overflow-x: auto;
+      font-family: var(--mono); font-size: 0.72rem; color: #d1dce8;
+      margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <div class="app-shell">
+    <div class="topbar">
+      <a class="brand" href="/prev">
+        <span class="mark">PV</span>
+        <span>PREV Pass</span>
+      </a>
+      <span class="pill" id="offline-pill"><span class="dot"></span><span id="offline-text">LOCAL VAULT</span></span>
+    </div>
+
+    <section class="panel active" id="tab-today">
+      <div class="glass">
+        <div class="hero-ring">
+          <div class="ring">
+            <svg viewBox="0 0 88 88">
+              <circle cx="44" cy="44" r="37" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" />
+              <circle id="ring-arc" cx="44" cy="44" r="37" fill="none" stroke="#4ade80" stroke-width="7" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5" />
+            </svg>
+            <div class="ring-val" id="habit-score">0%</div>
+          </div>
+          <div>
+            <div class="kicker">Today's Consistency</div>
+            <h1>Stay out of the bed.</h1>
+            <p class="sub" id="habit-sub">Stored only on this device. Zero raw PHI uploaded.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass">
+        <h2>Daily Non-Negotiables</h2>
+        <div class="grid-2" id="habit-grid">
+          <button class="check-btn" data-habit="walk" type="button"><span>Zone 2 / Walk</span><span>○</span></button>
+          <button class="check-btn" data-habit="strength" type="button"><span>Strength / Mobility</span><span>○</span></button>
+          <button class="check-btn" data-habit="sleep" type="button"><span>7h+ Sleep</span><span>○</span></button>
+          <button class="check-btn" data-habit="meds" type="button"><span>Meds / Check-in</span><span>○</span></button>
+        </div>
+      </div>
+
+      <div class="glass">
+        <h2>Log Baseline Vitals</h2>
+        <div class="grid-2">
+          <div>
+            <label for="v-bp">Blood Pressure</label>
+            <input id="v-bp" placeholder="118/76" />
+          </div>
+          <div>
+            <label for="v-a1c">Fasting / HbA1c</label>
+            <input id="v-a1c" placeholder="5.3%" />
+          </div>
+        </div>
+        <button class="btn" id="btn-save-vitals" type="button">Save Locally</button>
+        <div id="vitals-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-rx">
+      <div class="glass">
+        <div class="kicker">Offline Signed Vault</div>
+        <h1>PREV Rx Vault</h1>
+        <p class="sub">Save signed v2 QR payloads locally so you can present them at <code>PREV Desk</code> even without mobile data.</p>
+        <label for="rx-label">Label (e.g., BP Follow-up Pod 1)</label>
+        <input id="rx-label" placeholder="Clinic visit label" />
+        <label for="rx-payload">event_hash or v2 QR JSON</label>
+        <textarea id="rx-payload" class="mono" rows="3" placeholder='{"event_hash":"...","nonce":"..."}'></textarea>
+        <button class="btn" id="btn-add-rx" type="button">Save to Offline Vault</button>
+      </div>
+      <div class="glass">
+        <h2>Saved Prescriptions</h2>
+        <div id="rx-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-gen">
+      <div class="glass">
+        <div class="kicker">Batch-Verified Generics</div>
+        <h1>Generic Lookup</h1>
+        <p class="sub">Jan Aushadhi first where QC passes, with comparator option flagged for narrow-therapeutic-index molecules.</p>
+        <input id="gen-q" placeholder="Search: bp, telma, diabetes, lipid, thyroid" />
+        <button class="btn" id="btn-gen-search" type="button">Search Molecules</button>
+        <div id="gen-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-claims">
+      <div class="glass">
+        <div class="kicker">Claim Defense</div>
+        <h1>OPD Continuity Packet</h1>
+        <p class="sub">Fetch your blinded hash-chained timeline from MedLedger to defend against unfair OPD-vs-IPD rejections.</p>
+        <label for="claim-tok">Blinded Patient Token</label>
+        <input id="claim-tok" class="mono" placeholder="patient_token (min 16 chars)" />
+        <button class="btn" id="btn-fetch-claim" type="button">Fetch Signed Packet</button>
+        <button class="btn secondary" id="btn-export-backup" type="button">Export Full Device Backup (JSON)</button>
+        <div id="claim-res"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tabbar-wrap">
+    <nav class="tabbar" role="tablist">
+      <button class="tab active" data-tab="today" type="button">Today</button>
+      <button class="tab" data-tab="rx" type="button">Rx Vault</button>
+      <button class="tab" data-tab="gen" type="button">Generics</button>
+      <button class="tab" data-tab="claims" type="button">Claims</button>
+    </nav>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw-pass.js").catch(() => {});
+    }
+    const offText = document.getElementById("offline-text");
+    function updateNet() {
+      offText.textContent = navigator.onLine ? "LOCAL • ONLINE" : "OFFLINE MODE";
+    }
+    window.addEventListener("online", updateNet);
+    window.addEventListener("offline", updateNet);
+    updateNet();
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    const todayKey = "prev_habits_" + new Date().toISOString().slice(0, 10);
+    let habits = JSON.parse(localStorage.getItem(todayKey) || "{}");
+    function renderHabits() {
+      const btns = document.querySelectorAll(".check-btn");
+      let done = 0;
+      btns.forEach((b) => {
+        const k = b.dataset.habit;
+        const on = Boolean(habits[k]);
+        b.classList.toggle("done", on);
+        b.querySelector("span:last-child").textContent = on ? "✓" : "○";
+        if (on) done++;
+      });
+      const pct = Math.round((done / btns.length) * 100);
+      document.getElementById("habit-score").textContent = pct + "%";
+      document.getElementById("ring-arc").style.strokeDashoffset = (232.5 * (1 - pct / 100)).toFixed(1);
+    }
+    document.querySelectorAll(".check-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.habit;
+        habits[k] = !habits[k];
+        localStorage.setItem(todayKey, JSON.stringify(habits));
+        renderHabits();
+      });
+    });
+    renderHabits();
+
+    let vitals = JSON.parse(localStorage.getItem("prev_vitals") || "[]");
+    function renderVitals() {
+      const el = document.getElementById("vitals-list");
+      if (!vitals.length) { el.innerHTML = ""; return; }
+      el.innerHTML = vitals.slice(0, 4).map((v) =>
+        `<div class="rx-item"><div class="rx-top"><strong>BP ${esc(v.bp || "—")}</strong><span class="badge ok">${esc(v.a1c || "—")}</span></div><div class="sub" style="margin-top:4px;">${esc(v.date)}</div></div>`
+      ).join("");
+    }
+    document.getElementById("btn-save-vitals").addEventListener("click", () => {
+      const bp = document.getElementById("v-bp").value.trim();
+      const a1c = document.getElementById("v-a1c").value.trim();
+      if (!bp && !a1c) return;
+      vitals.unshift({ bp, a1c, date: new Date().toLocaleString() });
+      localStorage.setItem("prev_vitals", JSON.stringify(vitals.slice(0, 30)));
+      document.getElementById("v-bp").value = "";
+      document.getElementById("v-a1c").value = "";
+      renderVitals();
+    });
+    renderVitals();
+
+    let rxVault = JSON.parse(localStorage.getItem("prev_rx_vault") || "[]");
+    function renderRx() {
+      const el = document.getElementById("rx-list");
+      if (!rxVault.length) {
+        el.innerHTML = '<p class="sub">No prescriptions saved yet. Paste a signed QR payload above.</p>';
+        return;
+      }
+      el.innerHTML = rxVault.map((item, i) => `
+        <div class="rx-item">
+          <div class="rx-top">
+            <strong>${esc(item.label || "Signed Rx")}</strong>
+            <span class="badge ok">OFFLINE READY</span>
+          </div>
+          <div class="hash">${esc(item.payload.slice(0, 120))}${item.payload.length > 120 ? "..." : ""}</div>
+          <div class="actions-row">
+            <button class="mini-btn" type="button" data-copy="${i}">Copy for Desk</button>
+            <button class="mini-btn del" type="button" data-del="${i}">Delete</button>
+          </div>
+        </div>
+      `).join("");
+      el.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = rxVault[Number(btn.dataset.copy)];
+          await navigator.clipboard.writeText(item.payload).catch(() => {});
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy for Desk"), 1400);
+        });
+      });
+      el.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          rxVault.splice(Number(btn.dataset.del), 1);
+          localStorage.setItem("prev_rx_vault", JSON.stringify(rxVault));
+          renderRx();
+        });
+      });
+    }
+    document.getElementById("btn-add-rx").addEventListener("click", () => {
+      const label = document.getElementById("rx-label").value.trim();
+      const payload = document.getElementById("rx-payload").value.trim();
+      if (!payload) return;
+      rxVault.unshift({ label: label || "Signed Rx", payload, savedAt: new Date().toISOString() });
+      localStorage.setItem("prev_rx_vault", JSON.stringify(rxVault));
+      document.getElementById("rx-label").value = "";
+      document.getElementById("rx-payload").value = "";
+      renderRx();
+    });
+    renderRx();
+
+    async function searchGenerics() {
+      const q = document.getElementById("gen-q").value.trim();
+      const el = document.getElementById("gen-list");
+      try {
+        const res = await fetch(`/v1/jan-aushadhi/lookup?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        el.innerHTML = (data.items || []).map((item) => `
+          <div class="gen-item">
+            <div class="rx-top">
+              <strong>${esc(item.generic_name)}</strong>
+              <span class="badge ${item.nti_flag ? "warn" : "ok"}">${item.nti_flag ? "NTI Comparator" : "Generic First"}</span>
+            </div>
+            <div class="sub" style="margin-top:4px;">${esc(item.comparator_note || item.therapeutic_class)}</div>
+          </div>
+        `).join("") || '<div class="status warn">No matches found.</div>';
+      } catch {
+        el.innerHTML = '<div class="status warn">Offline — reconnect to search the generic index.</div>';
+      }
+    }
+    document.getElementById("btn-gen-search").addEventListener("click", searchGenerics);
+    searchGenerics();
+
+    const savedTok = localStorage.getItem("prev_patient_token") || "";
+    if (savedTok) document.getElementById("claim-tok").value = savedTok;
+
+    document.getElementById("btn-fetch-claim").addEventListener("click", async () => {
+      const tok = document.getElementById("claim-tok").value.trim();
+      const out = document.getElementById("claim-res");
+      if (!tok) { out.innerHTML = '<div class="status warn">Enter your blinded patient_token.</div>'; return; }
+      localStorage.setItem("prev_patient_token", tok);
+      try {
+        const res = await fetch(`/v1/patients/${encodeURIComponent(tok)}/claim-defense-packet?since_hours=720`);
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="status err">HTTP ${res.status}: ${esc(data.detail || "No packet found")}</div>`;
+          return;
+        }
+        out.innerHTML = `<div class="status ${data.hash_chain_intact ? "ok" : "err"}">${data.hash_chain_intact ? "Hash Chain Intact" : "Chain Break"} • ${data.event_count} events</div><pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="status err">Offline or error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-export-backup").addEventListener("click", () => {
+      const backup = {
+        exported_at: new Date().toISOString(),
+        vitals,
+        rx_vault: rxVault,
+        patient_token: localStorage.getItem("prev_patient_token") || null,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "prev-pass-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

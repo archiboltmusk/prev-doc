@@ -98,6 +98,21 @@ def serve_desk():
     return FileResponse(BASE_DIR / "desk.html")
 
 
+@app.get("/pass", include_in_schema=False)
+def serve_pass_pwa():
+    return FileResponse(BASE_DIR / "pass.html")
+
+
+@app.get("/manifest-pass.json", include_in_schema=False)
+def serve_pass_manifest():
+    return FileResponse(BASE_DIR / "manifest-pass.json", media_type="application/manifest+json")
+
+
+@app.get("/sw-pass.js", include_in_schema=False)
+def serve_pass_sw():
+    return FileResponse(BASE_DIR / "sw-pass.js", media_type="application/javascript")
+
+
 @app.get("/favicon.svg", include_in_schema=False)
 def serve_favicon():
     return FileResponse(BASE_DIR / "favicon.svg", media_type="image/svg+xml")
