@@ -454,4 +454,6 @@ def record_pod_checkin(
 
 
 from .sync_relay import router as sync_relay_router
+from .prev_engines_router import router as prev_engines_router
 app.include_router(sync_relay_router)
+app.include_router(prev_engines_router)
