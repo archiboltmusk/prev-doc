@@ -754,7 +754,7 @@
         </span>
         <span class="trust-pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
-          IN-WB Rules v1.0 &bull; Keys 1&ndash;6
+          IN-WB Rules v1.0 &bull; Keys 1&ndash;7
         </span>
       </div>
     </div>
@@ -783,6 +783,10 @@
       <button class="tab-btn" data-tab="tools" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         Lab / Rx / Care<span class="kbd-hint">6</span>
+      </button>
+      <button class="tab-btn" data-tab="rehab" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M3 12l2-2M19 12l2-2"/></svg>
+        Rehab &amp; Fuel<span class="kbd-hint">7</span>
       </button>
     </div>
 
@@ -1113,6 +1117,87 @@
             <button class="btn secondary" id="btn-rx-overlay-print" type="button">Print Rx on Pre-Printed Pad</button>
           </div>
           <div id="rx-cmp-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-rehab">
+      <div class="grid">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <div class="card-head">
+            <span class="icon-chip em" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </span>
+            <h2>Symptom-Gated Injury Rehab</h2>
+          </div>
+          <p class="desc">Traffic-light load progression for tendons, shins, back, and shoulder via <code>/api/prev/rehab/checkin</code>.</p>
+          <div class="row">
+            <div>
+              <label for="rh-proto">Protocol</label>
+              <select id="rh-proto">
+                <option value="shin_splints">Shin Splints (MTSS)</option>
+                <option value="patellar_tendinopathy">Patellar Tendinopathy</option>
+                <option value="lower_back_flare">Lower-Back Flare</option>
+                <option value="rotator_cuff">Rotator Cuff / Shoulder</option>
+              </select>
+            </div>
+            <div>
+              <label for="rh-phase">Current Phase (1&ndash;4)</label>
+              <input id="rh-phase" type="number" min="1" max="4" value="1" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="rh-pain-now">Pain During (0&ndash;10)</label>
+              <input id="rh-pain-now" type="number" min="0" max="10" value="2" />
+            </div>
+            <div>
+              <label for="rh-pain-am">Next-Morning Pain (0&ndash;10)</label>
+              <input id="rh-pain-am" type="number" min="0" max="10" value="2" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="rh-sessions">Completed Sessions in Phase</label>
+              <input id="rh-sessions" type="number" min="0" max="50" value="3" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:12px;font-size:0.82rem;padding-bottom:6px;">
+              <label style="display:flex;align-items:center;gap:5px;margin:0;"><input id="rh-stiff" type="checkbox" style="width:auto;" /> Worse 24h Stiffness</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;"><input id="rh-flag" type="checkbox" style="width:auto;" /> Red Flag</label>
+            </div>
+          </div>
+          <button class="btn" id="btn-rh-eval" type="button">Evaluate Load Gate</button>
+          <div id="rh-out"></div>
+        </div>
+
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <div class="card-head">
+            <span class="icon-chip am" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/></svg>
+            </span>
+            <h2>Indian &amp; Bengali Home-Meal Fuel</h2>
+          </div>
+          <p class="desc">Cooked-weight household staples (<em>sattu, paneer, curd, chana, machher jhol</em>) with protein-gap swaps via <code>/api/prev/rehab/meals/summary</code>.</p>
+          <div class="row">
+            <div>
+              <label for="fm-target">Daily Protein Target (g)</label>
+              <input id="fm-target" type="number" min="20" max="300" value="85" />
+            </div>
+            <div style="display:flex;align-items:flex-end;padding-bottom:8px;">
+              <label style="display:flex;align-items:center;gap:6px;margin:0;"><input id="fm-veg" type="checkbox" style="width:auto;" /> Veg-Only Swaps</label>
+            </div>
+          </div>
+          <label for="fm-lines">Meals (<code>food_id|servings</code> per line)</label>
+          <textarea id="fm-lines" class="mono" rows="4">rohu_fish_jhol|1
+steamed_rice|2
+moong_dal|1
+hung_curd|1</textarea>
+          <button class="btn" id="btn-fm-sum" type="button">Calculate Macros &amp; Swaps</button>
+          <div id="fm-out"></div>
         </div>
       </div>
     </section>
@@ -2026,6 +2111,68 @@
         <div><strong>Rx</strong></div><ul>${rows || "<li>(No medicines entered)</li>"}</ul>
         <script>window.print();<\/script></body></html>`);
       win.document.close();
+    });
+
+    // --- PREV Rehab & Household Fuel ---
+    document.getElementById("btn-rh-eval").addEventListener("click", async () => {
+      const out = document.getElementById("rh-out");
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/rehab/checkin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            protocol_id: document.getElementById("rh-proto").value,
+            current_phase: Number(document.getElementById("rh-phase").value || 1),
+            pain_during: Number(document.getElementById("rh-pain-now").value || 0),
+            pain_next_morning: Number(document.getElementById("rh-pain-am").value || 0),
+            completed_sessions_in_phase: Number(document.getElementById("rh-sessions").value || 0),
+            stiffness_worse_24h: document.getElementById("rh-stiff").checked,
+            red_flags_present: document.getElementById("rh-flag").checked ? ["user_reported_red_flag"] : [],
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Check-in failed")}</div>`;
+          return;
+        }
+        const cls = data.traffic_light === "green" ? "ok" : (data.traffic_light === "amber" ? "warn" : "err");
+        out.innerHTML = `<div class="result ${cls}"><strong>${esc(data.decision.toUpperCase())} &rarr; PHASE ${esc(data.recommended_phase)}</strong><div class="kv" style="margin-top:8px;"><div class="k">Why</div><div class="v">${esc(data.reason)}</div><div class="k">Next Focus</div><div class="v">${esc(data.next_focus)}</div></div></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-fm-sum").addEventListener("click", async () => {
+      const out = document.getElementById("fm-out");
+      const items = document.getElementById("fm-lines").value
+        .split(/\n/).map((l) => l.trim()).filter(Boolean)
+        .map((l) => {
+          const [food_id = "", serv = "1"] = l.split("|").map((s) => s.trim());
+          return { food_id, servings: Number(serv || 1) };
+        });
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/rehab/meals/summary`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items,
+            target_protein_g: Number(document.getElementById("fm-target").value || 85),
+            veg_only: document.getElementById("fm-veg").checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Summary failed")}</div>`;
+          return;
+        }
+        const cls = data.target_met ? "ok" : "warn";
+        const swaps = (data.suggestions || []).map((s) =>
+          `<div class="k">${esc(s.protein_g)}g / ${esc(s.kcal)}kcal</div><div class="v">${esc(s.name)} (${esc(s.serving)})</div>`
+        ).join("");
+        out.innerHTML = `<div class="result ${cls}"><strong>${esc(data.totals.protein_g)}g PROTEIN &bull; ${esc(data.totals.kcal)} KCAL (Gap: ${esc(data.protein_gap_g)}g)</strong><div class="kv" style="margin-top:8px;">${swaps || '<div class="k">STATUS</div><div class="v">Protein target met with home food.</div>'}</div></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
     });
   </script>
 </body>

@@ -302,6 +302,27 @@ class ComplyClaimTriageIn(BaseModel):
     clinical_note: str = Field(default="", max_length=8000)
 
 
+class RehabCheckInIn(BaseModel):
+    protocol_id: str = Field(default="shin_splints", max_length=48)
+    current_phase: int = Field(default=1, ge=1, le=4)
+    pain_during: int = Field(default=2, ge=0, le=10)
+    pain_next_morning: int = Field(default=2, ge=0, le=10)
+    stiffness_worse_24h: bool = False
+    red_flags_present: List[str] = Field(default_factory=list, max_length=10)
+    completed_sessions_in_phase: int = Field(default=0, ge=0, le=100)
+
+
+class HomeMealItemIn(BaseModel):
+    food_id: str = Field(..., min_length=1, max_length=48)
+    servings: float = Field(default=1.0, ge=0.0, le=20.0)
+
+
+class HomeMealSummaryIn(BaseModel):
+    items: List[HomeMealItemIn] = Field(default_factory=list, max_length=50)
+    target_protein_g: float = Field(default=90.0, ge=0.0, le=400.0)
+    veg_only: bool = False
+
+
 @router.get("/status")
 def prev_engines_status():
     return {
@@ -311,6 +332,7 @@ def prev_engines_status():
         "prev_care": _resolve_engine_path("prev-care", "prev_care.py") is not None,
         "prev_cme": _resolve_engine_path("prev-cme", "prev_cme.py") is not None,
         "prev_comply": _resolve_engine_path("prev-comply", "prev_comply.py") is not None,
+        "prev_rehab": _resolve_engine_path("prev-rehab", "prev_rehab.py") is not None,
         "raw_phi_stored": False,
     }
 
@@ -894,3 +916,49 @@ def prev_comply_persisted_binder(
     doc_count = db.query(ComplianceDocument).filter(ComplianceDocument.clinic_id == cid).count()
     result["binder"]["vault_document_count"] = doc_count
     return result
+
+
+# --- PREV Rehab & Household Nutrition Endpoints ---
+
+
+@router.get("/rehab/protocols")
+def prev_rehab_protocols():
+    mod = _require_sibling("prev-rehab", "prev_rehab.py")
+    return {"protocols": mod.list_rehab_protocols(), "disclaimer": mod.DISCLAIMER}
+
+
+@router.post("/rehab/checkin")
+def prev_rehab_checkin(payload: RehabCheckInIn):
+    mod = _require_sibling("prev-rehab", "prev_rehab.py")
+    try:
+        return mod.evaluate_rehab_checkin(
+            protocol_id=payload.protocol_id,
+            current_phase=payload.current_phase,
+            pain_during=payload.pain_during,
+            pain_next_morning=payload.pain_next_morning,
+            stiffness_worse_24h=payload.stiffness_worse_24h,
+            red_flags_present=payload.red_flags_present,
+            completed_sessions_in_phase=payload.completed_sessions_in_phase,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/rehab/foods")
+def prev_rehab_foods(veg_only: bool = False):
+    mod = _require_sibling("prev-rehab", "prev_rehab.py")
+    return {"foods": mod.list_household_foods(veg_only=veg_only), "disclaimer": mod.DISCLAIMER}
+
+
+@router.post("/rehab/meals/summary")
+def prev_rehab_meals_summary(payload: HomeMealSummaryIn):
+    mod = _require_sibling("prev-rehab", "prev_rehab.py")
+    try:
+        items = [i.model_dump() for i in payload.items]
+        return mod.summarize_home_meals(
+            items=items,
+            target_protein_g=payload.target_protein_g,
+            veg_only=payload.veg_only,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

@@ -10,7 +10,8 @@ for pair in \
   "prev-rx/prev_rx.py:prev-doc/app/prev_engines/prev_rx.py" \
   "prev-care/prev_care.py:prev-doc/app/prev_engines/prev_care.py" \
   "prev-cme/prev_cme.py:prev-doc/app/prev_engines/prev_cme.py" \
-  "prev-comply/prev_comply.py:prev-doc/app/prev_engines/prev_comply.py"; do
+  "prev-comply/prev_comply.py:prev-doc/app/prev_engines/prev_comply.py" \
+  "prev-rehab/prev_rehab.py:prev-doc/app/prev_engines/prev_rehab.py"; do
   src="${pair%%:*}"
   dst="${pair##*:}"
   if ! cmp -s "$ROOT/$src" "$ROOT/$dst"; then
@@ -21,7 +22,7 @@ for pair in \
 done
 
 echo "=== PREV Python Engines ==="
-for d in prev-pod prev-lab prev-rx prev-care prev-cme prev-comply; do
+for d in prev-pod prev-lab prev-rx prev-care prev-cme prev-comply prev-rehab; do
   echo "-> $d"
   (cd "$ROOT/$d" && python3 -m unittest discover -q)
 done
@@ -35,9 +36,11 @@ from app.prev_engines_router import (
     ComplyReadinessIn, ComplyBMWIn, BMWLogEntryIn, ComplyRxCheckIn, ComplyBinderIn, ComplyConsentIn, ComplyClaimTriageIn,
     prev_comply_rules, prev_comply_readiness, prev_comply_bmw_form4, prev_comply_rx_check,
     prev_comply_consent, prev_comply_binder, prev_comply_claim_triage,
+    RehabCheckInIn, HomeMealItemIn, HomeMealSummaryIn,
+    prev_rehab_protocols, prev_rehab_checkin, prev_rehab_foods, prev_rehab_meals_summary,
 )
 st = prev_engines_status()
-assert all(st[k] for k in ["prev_pod", "prev_lab", "prev_rx", "prev_care", "prev_cme", "prev_comply"]), st
+assert all(st[k] for k in ["prev_pod", "prev_lab", "prev_rx", "prev_care", "prev_cme", "prev_comply", "prev_rehab"]), st
 assert prev_pod_evaluate(PodEvaluateIn(systolic_bp=120, diastolic_bp=78))["handoff"]["protocol"] == "MedLedger-QR-v3"
 assert prev_lab_parse(LabParseIn(text="HbA1c 5.4%"))["markers"][0]["value"] == 5.4
 assert "glimepiride" in prev_rx_review(RxReviewIn(meds=["Glycomet GP 2"]))["normalized_salts"]
@@ -51,6 +54,10 @@ assert prev_comply_rx_check(ComplyRxCheckIn(doctor_name="Dr A", wbmc_reg_no="WBM
 assert "title_bn" in prev_comply_consent(ComplyConsentIn())
 assert prev_comply_claim_triage(ComplyClaimTriageIn(claim_type="opd_to_ipd"))["rejection_risk"] == "high"
 assert len(prev_comply_binder(ComplyBinderIn())["binder_hash"]) == 64
+assert len(prev_rehab_protocols()["protocols"]) == 4
+assert prev_rehab_checkin(RehabCheckInIn(protocol_id="shin_splints", current_phase=1, pain_during=2, pain_next_morning=2, completed_sessions_in_phase=3))["decision"] == "advance"
+assert len(prev_rehab_foods(veg_only=True)["foods"]) >= 10
+assert prev_rehab_meals_summary(HomeMealSummaryIn(items=[HomeMealItemIn(food_id="rohu_fish_jhol", servings=1)], target_protein_g=60))["protein_gap_g"] > 0
 print("prev-doc router OK")
 EOF
 )
