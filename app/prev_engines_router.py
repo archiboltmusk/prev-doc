@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -56,11 +57,24 @@ def _sanitize_filename(name: str) -> str:
     return (cleaned or "document.bin")[:120]
 
 
+_ALLOWED_CONTENT_TYPES = {
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+}
+
+
 def _require_comply_auth(
     x_prev_api_key: Optional[str] = Header(default=None),
     x_actor_id: Optional[str] = Header(default=None),
     x_actor_role: Optional[str] = Header(default=None),
 ) -> Dict[str, str]:
+    api_key = x_prev_api_key if isinstance(x_prev_api_key, str) else None
+    actor_id = x_actor_id if isinstance(x_actor_id, str) and x_actor_id.strip() else "desk_operator"
+    actor_role = x_actor_role if isinstance(x_actor_role, str) and x_actor_role.strip() else "admin"
+
     configured = os.getenv("PREV_COMPLY_API_KEY")
     env_mode = os.getenv("PREV_ENV", os.getenv("ENV", "")).lower()
     if not configured:
@@ -70,11 +84,11 @@ def _require_comply_auth(
                 detail="PREV_COMPLY_API_KEY must be configured in production.",
             )
     else:
-        if not x_prev_api_key or not hmac.compare_digest(x_prev_api_key, configured):
+        if not api_key or not hmac.compare_digest(api_key, configured):
             raise HTTPException(status_code=401, detail="Invalid or missing X-PREV-API-Key header.")
     return {
-        "actor_id": (x_actor_id or "desk_operator")[:80],
-        "actor_role": (x_actor_role or "admin")[:32],
+        "actor_id": actor_id.strip()[:80],
+        "actor_role": actor_role.strip()[:32],
     }
 
 
@@ -583,6 +597,8 @@ def prev_comply_add_bmw(
 ):
     cid = _sanitize_clinic_id(clinic_id)
     mod = _require_sibling("prev-comply", "prev_comply.py")
+    if mod._parse_iso_date(entry.log_date) is None:
+        raise HTTPException(status_code=422, detail=f"Invalid log_date '{entry.log_date}'. Use YYYY-MM-DD.")
     row = BMWLogRecord(
         clinic_id=cid,
         log_date=entry.log_date,
@@ -647,19 +663,30 @@ def prev_comply_upload_document(
     actor: Dict[str, str] = Depends(_require_comply_auth),
 ):
     cid = _sanitize_clinic_id(clinic_id)
+    if not _SAFE_ID_RE.match(payload.rule_id.strip()):
+        raise HTTPException(status_code=422, detail="Invalid rule_id format.")
+    if payload.content_type not in _ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported content_type '{payload.content_type}'. Allowed: PDF or images.",
+        )
     mod = _require_sibling("prev-comply", "prev_comply.py")
     try:
         raw_bytes = base64.b64decode(payload.content_b64, validate=True)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid base64 content.")
+    if len(raw_bytes) == 0:
+        raise HTTPException(status_code=422, detail="Uploaded document cannot be empty.")
     if len(raw_bytes) > _MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Document exceeds 5 MB limit.")
 
     digest = hashlib.sha256(raw_bytes).hexdigest()
     safe_name = _sanitize_filename(payload.filename)
-    clinic_dir = _VAULT_ROOT / cid
+    clinic_dir = (_VAULT_ROOT / cid).resolve()
     clinic_dir.mkdir(parents=True, exist_ok=True)
-    target = clinic_dir / f"{digest[:16]}_{safe_name}"
+    target = (clinic_dir / f"{digest[:16]}_{safe_name}").resolve()
+    if clinic_dir not in target.parents:
+        raise HTTPException(status_code=400, detail="Invalid storage path.")
     target.write_bytes(raw_bytes)
 
     doc = ComplianceDocument(
@@ -724,6 +751,28 @@ def prev_comply_list_documents(
             for r in rows
         ],
     }
+
+
+@router.get("/comply/clinics/{clinic_id}/documents/{doc_id}")
+def prev_comply_download_document(
+    clinic_id: str,
+    doc_id: int,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    doc = (
+        db.query(ComplianceDocument)
+        .filter(ComplianceDocument.id == doc_id, ComplianceDocument.clinic_id == cid)
+        .first()
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    clinic_dir = (_VAULT_ROOT / cid).resolve()
+    target = Path(doc.stored_path).resolve()
+    if clinic_dir not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Stored file unavailable.")
+    return FileResponse(target, media_type=doc.content_type, filename=doc.filename)
 
 
 @router.get("/comply/clinics/{clinic_id}/audit")

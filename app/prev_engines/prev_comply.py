@@ -625,11 +625,21 @@ def check_claim_readiness(
     applicable = [r for r in CLAIM_TRIAGE_RULES if claim_type in r["required_for"]]
     note_lower = clinical_note.lower()
 
-    # Lightweight keyword auto-hints so missing checkboxes can be caught from free text
+    # Conservative keyword auto-hints (reject negated phrases like "no bp" / "bp not done")
+    def _has_positive_term(patterns: tuple[str, ...]) -> bool:
+        for pat in patterns:
+            idx = note_lower.find(pat)
+            if idx != -1:
+                window = note_lower[max(0, idx - 12): idx + len(pat) + 12]
+                if any(neg in window for neg in ("no ", "not ", "denied", "pending", "missing", "without ")):
+                    continue
+                return True
+        return False
+
     auto_hints = {
-        "vitals_documented": any(k in note_lower for k in ("bp", "spo2", "hr ", "temp", "pulse")),
-        "opd_failure_rationale": any(k in note_lower for k in ("iv ", "intravenous", "failed oral", "unable to tolerate", "unstable")),
-        "symptom_duration": any(k in note_lower for k in ("days", "hours", "since ", "onset")),
+        "vitals_documented": _has_positive_term(("bp ", "bp:", "spo2", "hr ", "temp ", "pulse ")),
+        "opd_failure_rationale": _has_positive_term(("iv ", "intravenous", "failed oral", "unable to tolerate", "hemodynamically unstable")),
+        "symptom_duration": _has_positive_term(("days", "day ", "hours", "since ", "onset")),
     }
 
     earned = 0

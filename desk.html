@@ -1838,12 +1838,21 @@
       const itemsHtml = (b.readiness.items || []).map((i) =>
         `<tr><td>${esc(i.title)}</td><td>${esc(i.status.toUpperCase())}</td><td>${esc(i.note)}</td></tr>`
       ).join("");
+      const bmw = b.bmw_form4_summary;
+      const bmwHtml = bmw ? `
+        <h3>WBPCB Bio-Medical Waste Form-IV (${esc(bmw.report_year)})</h3>
+        <table><thead><tr><th>Yellow (kg)</th><th>Red (kg)</th><th>White (kg)</th><th>Blue (kg)</th><th>Total (kg)</th><th>CBWTF Status</th></tr></thead>
+        <tbody><tr><td>${esc(bmw.totals_kg.yellow_kg)}</td><td>${esc(bmw.totals_kg.red_kg)}</td><td>${esc(bmw.totals_kg.white_kg)}</td><td>${esc(bmw.totals_kg.blue_kg)}</td><td><strong>${esc(bmw.grand_total_kg)}</strong></td><td>${esc(bmw.cbwtf_status)}</td></tr></tbody></table>
+        ${bmw.flags && bmw.flags.length ? `<p style="font-size:12px;color:#b45309;"><strong>Flags:</strong> ${bmw.flags.map(esc).join(" | ")}</p>` : ""}
+      ` : "";
       win.document.write(`<!DOCTYPE html><html><head><title>PREV WB Inspection Binder</title>
-        <style>body{font-family:-apple-system,sans-serif;padding:28px;color:#111;}table{width:100%;border-collapse:collapse;margin-top:14px;}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:13px;}code{font-size:11px;word-break:break-all;}</style></head><body>
+        <style>body{font-family:-apple-system,sans-serif;padding:28px;color:#111;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:13px;}code{font-size:11px;word-break:break-all;}h3{margin-top:20px;font-size:14px;}</style></head><body>
         <h1>PREV &mdash; West Bengal Clinic Inspection Binder</h1>
         <p><strong>Clinic:</strong> ${esc(b.clinic.clinic_name)} (${esc(b.clinic.district)}) &bull; <strong>Score:</strong> ${b.readiness.readiness_score}/100 (${esc(b.readiness.overall_status.toUpperCase())})</p>
+        <p><strong>Audit Integrity:</strong> ${b.audit_integrity.valid ? "VERIFIED" : "BROKEN"} (${b.audit_event_count} events) &bull; <strong>Tip Hash:</strong> <code>${esc(b.audit_integrity.tip_hash || "")}</code></p>
         <p><strong>Binder SHA-256:</strong> <code>${esc(lastBinder.binder_hash)}</code></p>
         <table><thead><tr><th>Requirement</th><th>Status</th><th>Detail</th></tr></thead><tbody>${itemsHtml}</tbody></table>
+        ${bmwHtml}
         <p style="margin-top:16px;font-size:12px;color:#555;">${esc(b.disclaimer)}</p>
         <script>window.print();<\/script></body></html>`);
       win.document.close();
@@ -1885,17 +1894,28 @@
 
     document.getElementById("btn-bmw-sum").addEventListener("click", async () => {
       const out = document.getElementById("bmw-out");
+      const year = new Date().getFullYear();
       try {
-        const res = await fetch(`${API_BASE}/api/prev/comply/bmw/form4`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            entries: loadBmwLogs(),
-            year: new Date().getFullYear(),
-            cbwtf_agreement_expiry: document.getElementById("cmp-exp-cbwtf").value || null,
-          }),
+        // Prefer persisted server logs so Form-IV matches across clinic PCs
+        let res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/bmw/form4?year=${year}`, {
+          headers: complyHeaders(),
         });
-        const data = await res.json();
+        let data = await res.json();
+        if (!res.ok || data.entry_count === 0) {
+          const localEntries = loadBmwLogs();
+          if (localEntries.length) {
+            res = await fetch(`${API_BASE}/api/prev/comply/bmw/form4`, {
+              method: "POST",
+              headers: complyHeaders(),
+              body: JSON.stringify({
+                entries: localEntries,
+                year,
+                cbwtf_agreement_expiry: document.getElementById("cmp-exp-cbwtf").value || null,
+              }),
+            });
+            data = await res.json();
+          }
+        }
         if (!res.ok) {
           out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Form-IV failed")}</div>`;
           return;
