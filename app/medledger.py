@@ -55,7 +55,15 @@ def _key_fingerprint(public_key_b64: str, facility_id: Optional[str] = None) -> 
 
 
 def _sign_issuer_cert(key_id: str, doctor_id: int, expires_iso: str) -> str:
-    secret = os.getenv("MEDLEDGER_ROOT_SECRET", "dev-local-root-secret").encode("utf-8")
+    root_secret = os.getenv("MEDLEDGER_ROOT_SECRET")
+    if not root_secret:
+        if os.getenv("PREV_ENV", os.getenv("ENV", "")).lower() == "production":
+            raise HTTPException(
+                status_code=503,
+                detail="MEDLEDGER_ROOT_SECRET must be configured in production.",
+            )
+        root_secret = "dev-local-root-secret"
+    secret = root_secret.encode("utf-8")
     msg = f"{key_id}|{doctor_id}|{expires_iso}".encode("utf-8")
     return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 

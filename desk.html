@@ -643,6 +643,7 @@
       <button class="tab-btn" data-tab="ja" type="button">Batch-Verified Generics</button>
       <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
       <button class="tab-btn" data-tab="audit" type="button">H1/X Register &amp; Revocations</button>
+      <button class="tab-btn" data-tab="comply" type="button">WB Compliance</button>
       <button class="tab-btn" data-tab="tools" type="button">Lab / Rx / Care</button>
     </div>
 
@@ -762,6 +763,170 @@
       </div>
     </section>
 
+    <section class="panel" id="panel-comply">
+      <div class="grid">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>WB Clinic Readiness Check</h2>
+          <p class="desc">Guided West Bengal rule-card evaluator (<code>IN-WB</code>) backed by persistent SQLite/Postgres storage + SHA-256 hash-chained audit log.</p>
+          <div class="row">
+            <div>
+              <label for="cmp-id">Clinic ID</label>
+              <input id="cmp-id" class="mono" value="purulia-care-01" />
+            </div>
+            <div>
+              <label for="cmp-api-key">API Key (if prod auth on)</label>
+              <input id="cmp-api-key" class="mono" type="password" placeholder="optional in dev" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="cmp-name">Clinic Name</label>
+              <input id="cmp-name" value="Purulia Care Clinic" />
+            </div>
+            <div>
+              <label for="cmp-district">District</label>
+              <input id="cmp-district" value="Purulia" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input id="cmp-proc" type="checkbox" checked style="width:auto;" /> Procedures (Inj / Dressing / Dental / ECG)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input id="cmp-img" type="checkbox" style="width:auto;" /> On-site USG / Imaging (PCPNDT)
+            </label>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
+            <input id="cmp-h1x" type="checkbox" style="width:auto;" /> Dispenses Schedule H1 / X
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <div>
+              <label for="cmp-exp-ce">CE License Expiry</label>
+              <input id="cmp-exp-ce" type="date" />
+            </div>
+            <div>
+              <label for="cmp-exp-bmw">WBPCB BMW Expiry</label>
+              <input id="cmp-exp-bmw" type="date" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="cmp-exp-trade">Trade License Expiry</label>
+              <input id="cmp-exp-trade" type="date" />
+            </div>
+            <div>
+              <label for="cmp-exp-cbwtf">CBWTF Agreement Expiry</label>
+              <input id="cmp-exp-cbwtf" type="date" />
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" id="btn-cmp-check" type="button">Check Readiness</button>
+            <button class="btn secondary" id="btn-cmp-save" type="button">Save to Server</button>
+            <button class="btn secondary" id="btn-cmp-load" type="button">Load Saved</button>
+            <button class="btn secondary" id="btn-cmp-binder" type="button">Generate Inspection Binder</button>
+            <button class="btn secondary" id="btn-cmp-binder-print" type="button" disabled>Print / PDF Binder</button>
+          </div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);">
+            <div class="row">
+              <div>
+                <label for="cmp-doc-rule">Certificate Rule</label>
+                <select id="cmp-doc-rule">
+                  <option value="wb_ce_registration">CE License</option>
+                  <option value="wbpcb_bmw_auth">WBPCB Form-III</option>
+                  <option value="wb_trade_license">Trade License</option>
+                  <option value="wbpcb_bmw_form4">CBWTF / Form-IV</option>
+                </select>
+              </div>
+              <div>
+                <label for="cmp-doc-file">Upload PDF / Photo (&le;5 MB)</label>
+                <input id="cmp-doc-file" type="file" accept=".pdf,image/*" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn secondary" id="btn-cmp-upload" type="button">Upload to Vault</button>
+              <button class="btn secondary" id="btn-rate-card" type="button">Print A4 Rate Card</button>
+            </div>
+          </div>
+          <div id="cmp-readiness-out"></div>
+        </div>
+
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>WBPCB BMW Daily Log &amp; Form-IV</h2>
+          <p class="desc">Logs Yellow / Red / White / Blue weights offline in this browser and builds the June 30 Form-IV summary via <code>/api/prev/comply/bmw/form4</code>.</p>
+          <div class="row">
+            <div>
+              <label for="bmw-date">Date</label>
+              <input id="bmw-date" type="date" />
+            </div>
+            <div>
+              <label for="bmw-hrs">Storage Hours</label>
+              <input id="bmw-hrs" type="number" min="0" step="1" value="24" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="bmw-y">Yellow (kg)</label>
+              <input id="bmw-y" type="number" min="0" step="0.1" value="0.5" />
+            </div>
+            <div>
+              <label for="bmw-r">Red (kg)</label>
+              <input id="bmw-r" type="number" min="0" step="0.1" value="0.3" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="bmw-w">White (kg)</label>
+              <input id="bmw-w" type="number" min="0" step="0.1" value="0.1" />
+            </div>
+            <div>
+              <label for="bmw-b">Blue (kg)</label>
+              <input id="bmw-b" type="number" min="0" step="0.1" value="0.1" />
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" id="btn-bmw-add" type="button">Log Pickup</button>
+            <button class="btn secondary" id="btn-bmw-sum" type="button">Build Form-IV</button>
+            <button class="btn secondary" id="btn-bmw-clear" type="button">Clear Local Logs</button>
+          </div>
+          <div id="bmw-out"></div>
+        </div>
+
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>WBMC Rx Check &amp; Bilingual Consent</h2>
+          <p class="desc">Formats generic names in <strong>ALL CAPS</strong> and prints English / Bengali consent sheets.</p>
+          <div class="row">
+            <div>
+              <label for="rx-doc-name">Doctor Name</label>
+              <input id="rx-doc-name" placeholder="Dr. A. Sen" />
+            </div>
+            <div>
+              <label for="rx-wbmc">WBMC Reg. No.</label>
+              <input id="rx-wbmc" class="mono" placeholder="WBMC-78451" />
+            </div>
+          </div>
+          <label for="rx-deg">Degrees &amp; Generic Meds (generic|dose|duration per line)</label>
+          <input id="rx-deg" placeholder="MBBS, MD" />
+          <textarea id="rx-lines" class="mono" rows="3" placeholder="paracetamol|500mg BD|3d&#10;pantoprazole|40mg OD|5d"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <button class="btn" id="btn-rx-cmp" type="button">Check WBMC Rx</button>
+            <select id="consent-tpl">
+              <option value="general_opd_procedure">General OPD Procedure (EN + BN)</option>
+              <option value="dental_procedure">Dental Procedure (EN + BN)</option>
+              <option value="emergency_stabilization">Emergency Stabilization (EN + BN)</option>
+            </select>
+          </div>
+          <button class="btn secondary" id="btn-consent-print" type="button">Preview / Print Bilingual Consent</button>
+          <div id="rx-cmp-out"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="panel-tools">
       <div class="grid">
         <div class="card glass">
@@ -848,6 +1013,20 @@
     const API_BASE = window.location.origin;
     let lastPacket = null;
     let lastCsv = "";
+    let lastBinder = null;
+    const BMW_STORE_KEY = "prev_comply_bmw_logs_v1";
+
+    function loadBmwLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(BMW_STORE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveBmwLogs(logs) {
+      localStorage.setItem(BMW_STORE_KEY, JSON.stringify(logs));
+    }
 
     document.querySelectorAll(".glass").forEach((el) => {
       el.addEventListener("pointermove", (e) => {
@@ -1243,6 +1422,343 @@
         out.innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
       } catch (e) {
         out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    // --- WB Compliance (prev-comply) ---
+    (function initComplyDefaults() {
+      const d = document.getElementById("bmw-date");
+      if (d && !d.value) d.value = new Date().toISOString().slice(0, 10);
+    })();
+
+    function readComplyPayload() {
+      const profile = {
+        clinic_name: document.getElementById("cmp-name").value.trim() || "WB Outpatient Clinic",
+        district: document.getElementById("cmp-district").value.trim() || "Kolkata",
+        jurisdiction: "IN-WB",
+        performs_procedures: document.getElementById("cmp-proc").checked,
+        has_imaging: document.getElementById("cmp-img").checked,
+        dispenses_h1_x: document.getElementById("cmp-h1x").checked,
+      };
+      const document_expiries = {
+        wb_ce_registration: document.getElementById("cmp-exp-ce").value || "",
+        wbpcb_bmw_auth: document.getElementById("cmp-exp-bmw").value || "",
+        wb_trade_license: document.getElementById("cmp-exp-trade").value || "",
+        wb_rate_display: "active",
+        wb_opd_emergency_log: "active",
+        wbmc_nmc_rx_format: "active",
+      };
+      return {
+        profile,
+        document_expiries,
+        bmw_entries: loadBmwLogs(),
+        bmw_year: new Date().getFullYear(),
+        cbwtf_agreement_expiry: document.getElementById("cmp-exp-cbwtf").value || null,
+      };
+    }
+
+    document.getElementById("btn-cmp-check").addEventListener("click", async () => {
+      const out = document.getElementById("cmp-readiness-out");
+      const p = readComplyPayload();
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/readiness`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profile: p.profile, document_expiries: p.document_expiries }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Check failed")}</div>`;
+          return;
+        }
+        const cls = data.overall_status === "green" ? "ok" : (data.overall_status === "amber" ? "warn" : "err");
+        const rows = (data.items || []).map((i) =>
+          `<div class="k">${esc(i.status.toUpperCase())}</div><div class="v"><strong>${esc(i.title)}</strong> &mdash; ${esc(i.note)}</div>`
+        ).join("");
+        out.innerHTML = `
+          <div class="result ${cls}">
+            <strong>READINESS ${data.readiness_score}/100 (${esc(data.overall_status.toUpperCase())})</strong>
+            <div class="kv" style="margin-top:8px;">${rows}</div>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    function complyHeaders(extra = {}) {
+      const key = (document.getElementById("cmp-api-key")?.value || "").trim();
+      const h = { "Content-Type": "application/json", ...extra };
+      if (key) h["X-PREV-API-Key"] = key;
+      return h;
+    }
+
+    function complyClinicId() {
+      return (document.getElementById("cmp-id")?.value || "purulia-care-01").trim();
+    }
+
+    document.getElementById("btn-cmp-save").addEventListener("click", async () => {
+      const out = document.getElementById("cmp-readiness-out");
+      const p = readComplyPayload();
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/profile`, {
+          method: "PUT",
+          headers: complyHeaders(),
+          body: JSON.stringify({
+            profile: p.profile,
+            document_expiries: p.document_expiries,
+            cbwtf_agreement_expiry: p.cbwtf_agreement_expiry,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Save failed")}</div>`;
+          return;
+        }
+        out.innerHTML = `<div class="result ok"><strong>SAVED TO SERVER</strong> (${esc(data.clinic_id)}) &mdash; Score ${data.readiness.readiness_score}/100</div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-cmp-load").addEventListener("click", async () => {
+      const out = document.getElementById("cmp-readiness-out");
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/profile`, {
+          headers: complyHeaders(),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Load failed")}</div>`;
+          return;
+        }
+        document.getElementById("cmp-name").value = data.profile.clinic_name || "";
+        document.getElementById("cmp-district").value = data.profile.district || "";
+        document.getElementById("cmp-proc").checked = !!data.profile.performs_procedures;
+        document.getElementById("cmp-img").checked = !!data.profile.has_imaging;
+        document.getElementById("cmp-h1x").checked = !!data.profile.dispenses_h1_x;
+        document.getElementById("cmp-exp-ce").value = data.document_expiries.wb_ce_registration || "";
+        document.getElementById("cmp-exp-bmw").value = data.document_expiries.wbpcb_bmw_auth || "";
+        document.getElementById("cmp-exp-trade").value = data.document_expiries.wb_trade_license || "";
+        document.getElementById("cmp-exp-cbwtf").value = data.cbwtf_agreement_expiry || "";
+        out.innerHTML = `<div class="result ok">Loaded saved profile for <strong>${esc(data.profile.clinic_name)}</strong>.</div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-cmp-upload").addEventListener("click", async () => {
+      const out = document.getElementById("cmp-readiness-out");
+      const fileInput = document.getElementById("cmp-doc-file");
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        out.innerHTML = '<div class="result warn">Choose a PDF or image certificate first.</div>';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const b64 = String(reader.result || "").split(",")[1] || "";
+        try {
+          const res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/documents`, {
+            method: "POST",
+            headers: complyHeaders(),
+            body: JSON.stringify({
+              rule_id: document.getElementById("cmp-doc-rule").value,
+              filename: file.name,
+              content_type: file.type || "application/octet-stream",
+              content_b64: b64,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Upload failed")}</div>`;
+            return;
+          }
+          out.innerHTML = `<div class="result ok"><strong>VAULT UPLOADED:</strong> ${esc(data.filename)} (SHA-256: <code>${esc(data.sha256.slice(0, 16))}&hellip;</code>)</div>`;
+        } catch (e) {
+          out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btn-rate-card").addEventListener("click", () => {
+      const name = document.getElementById("cmp-name").value.trim() || "WB Outpatient Clinic";
+      const district = document.getElementById("cmp-district").value.trim() || "West Bengal";
+      const win = window.open("", "_blank", "width=820,height=680");
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html><head><title>Standardized Rate Display Card</title>
+        <style>body{font-family:-apple-system,sans-serif;padding:36px;color:#111;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;margin-top:20px;}th,td{border:1px solid #333;padding:12px;font-size:15px;}th{background:#f1f5f9;text-align:left;}</style></head><body>
+        <h1>${esc(name)}</h1><p>${esc(district)}, West Bengal &bull; Standardized OPD Rate Display (WBCE Transparency Act)</p>
+        <table><thead><tr><th>Service</th><th>Fee (INR)</th></tr></thead><tbody>
+        <tr><td>General OPD Consultation</td><td>&#8377; ________</td></tr>
+        <tr><td>Follow-up Consultation (within 7 days)</td><td>&#8377; ________</td></tr>
+        <tr><td>Injection / IM / IV Administration</td><td>&#8377; ________</td></tr>
+        <tr><td>Minor Dressing / Wound Care</td><td>&#8377; ________</td></tr>
+        <tr><td>ECG / Nebulization</td><td>&#8377; ________</td></tr>
+        </tbody></table><p style="margin-top:24px;font-size:12px;color:#555;">Generated by PREV Comply &bull; Update figures to match issued receipts.</p>
+        <script>window.print();<\/script></body></html>`);
+      win.document.close();
+    });
+
+    document.getElementById("btn-cmp-binder").addEventListener("click", async () => {
+      const out = document.getElementById("cmp-readiness-out");
+      const btnPrint = document.getElementById("btn-cmp-binder-print");
+      try {
+        // Prefer persisted server binder (with real DB audit chain); fall back to stateless payload
+        let res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/binder`, {
+          method: "POST",
+          headers: complyHeaders(),
+        });
+        if (res.status === 404) {
+          res = await fetch(`${API_BASE}/api/prev/comply/binder`, {
+            method: "POST",
+            headers: complyHeaders(),
+            body: JSON.stringify(readComplyPayload()),
+          });
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Binder failed")}</div>`;
+          return;
+        }
+        lastBinder = data;
+        btnPrint.disabled = false;
+        const docNote = typeof data.binder.vault_document_count === "number"
+          ? ` &bull; ${data.binder.vault_document_count} vault doc(s)` : "";
+        out.innerHTML = `<div class="result ok"><strong>INSPECTION BINDER READY</strong><div class="kv"><div class="k">Binder Hash</div><div class="v">${esc(data.binder_hash.slice(0, 24))}&hellip;</div><div class="k">Audit Valid</div><div class="v">${data.binder.audit_integrity.valid ? "Yes" : "No"} (${data.binder.audit_event_count} events${docNote})</div></div></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-cmp-binder-print").addEventListener("click", () => {
+      if (!lastBinder) return;
+      const b = lastBinder.binder;
+      const win = window.open("", "_blank", "width=860,height=720");
+      if (!win) return;
+      const itemsHtml = (b.readiness.items || []).map((i) =>
+        `<tr><td>${esc(i.title)}</td><td>${esc(i.status.toUpperCase())}</td><td>${esc(i.note)}</td></tr>`
+      ).join("");
+      win.document.write(`<!DOCTYPE html><html><head><title>PREV WB Inspection Binder</title>
+        <style>body{font-family:-apple-system,sans-serif;padding:28px;color:#111;}table{width:100%;border-collapse:collapse;margin-top:14px;}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:13px;}code{font-size:11px;word-break:break-all;}</style></head><body>
+        <h1>PREV &mdash; West Bengal Clinic Inspection Binder</h1>
+        <p><strong>Clinic:</strong> ${esc(b.clinic.clinic_name)} (${esc(b.clinic.district)}) &bull; <strong>Score:</strong> ${b.readiness.readiness_score}/100 (${esc(b.readiness.overall_status.toUpperCase())})</p>
+        <p><strong>Binder SHA-256:</strong> <code>${esc(lastBinder.binder_hash)}</code></p>
+        <table><thead><tr><th>Requirement</th><th>Status</th><th>Detail</th></tr></thead><tbody>${itemsHtml}</tbody></table>
+        <p style="margin-top:16px;font-size:12px;color:#555;">${esc(b.disclaimer)}</p>
+        <script>window.print();<\/script></body></html>`);
+      win.document.close();
+    });
+
+    document.getElementById("btn-bmw-add").addEventListener("click", async () => {
+      const entry = {
+        log_date: document.getElementById("bmw-date").value || new Date().toISOString().slice(0, 10),
+        yellow_kg: Number(document.getElementById("bmw-y").value || 0),
+        red_kg: Number(document.getElementById("bmw-r").value || 0),
+        white_kg: Number(document.getElementById("bmw-w").value || 0),
+        blue_kg: Number(document.getElementById("bmw-b").value || 0),
+        storage_hours: Number(document.getElementById("bmw-hrs").value || 0),
+      };
+      const logs = loadBmwLogs();
+      logs.push(entry);
+      saveBmwLogs(logs);
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/clinics/${encodeURIComponent(complyClinicId())}/bmw`, {
+          method: "POST",
+          headers: complyHeaders(),
+          body: JSON.stringify(entry),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById("bmw-out").innerHTML = `<div class="result ok">Saved to server + local cache (audit hash <code>${esc(data.audit_event_hash.slice(0, 14))}&hellip;</code>).</div>`;
+          return;
+        }
+      } catch {
+        // Offline fallback already saved locally
+      }
+      document.getElementById("bmw-out").innerHTML = `<div class="result warn">Saved offline locally (${logs.length} total entries). Click <strong>Build Form-IV</strong> to aggregate.</div>`;
+    });
+
+    document.getElementById("btn-bmw-clear").addEventListener("click", () => {
+      saveBmwLogs([]);
+      document.getElementById("bmw-out").innerHTML = '<div class="result warn">Local BMW logs cleared.</div>';
+    });
+
+    document.getElementById("btn-bmw-sum").addEventListener("click", async () => {
+      const out = document.getElementById("bmw-out");
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/bmw/form4`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            entries: loadBmwLogs(),
+            year: new Date().getFullYear(),
+            cbwtf_agreement_expiry: document.getElementById("cmp-exp-cbwtf").value || null,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Form-IV failed")}</div>`;
+          return;
+        }
+        const cls = data.flags && data.flags.length ? "warn" : "ok";
+        out.innerHTML = `<div class="result ${cls}"><pre style="margin-top:0;">${esc(JSON.stringify(data, null, 2))}</pre></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-rx-cmp").addEventListener("click", async () => {
+      const out = document.getElementById("rx-cmp-out");
+      const lines = document.getElementById("rx-lines").value.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      const medicines = lines.map((l) => {
+        const [generic = "", dose = "", duration = ""] = l.split("|").map((s) => s.trim());
+        return { generic, dose, duration };
+      });
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/rx/check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            doctor_name: document.getElementById("rx-doc-name").value,
+            wbmc_reg_no: document.getElementById("rx-wbmc").value,
+            degrees: document.getElementById("rx-deg").value,
+            medicines,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Rx check failed")}</div>`;
+          return;
+        }
+        const cls = data.compliant ? "ok" : "warn";
+        out.innerHTML = `<div class="result ${cls}"><pre style="margin-top:0;">${esc(JSON.stringify(data, null, 2))}</pre></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-consent-print").addEventListener("click", async () => {
+      const template_key = document.getElementById("consent-tpl").value;
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/consent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ template_key }),
+        });
+        const data = await res.json();
+        if (!res.ok) return;
+        const win = window.open("", "_blank", "width=820,height=680");
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html><head><title>${esc(data.title_en)}</title>
+          <style>body{font-family:-apple-system,sans-serif;padding:32px;color:#111;line-height:1.6;}hr{margin:24px 0;border:0;border-top:1px solid #ccc;}.sig{display:flex;justify-content:space-between;margin-top:48px;font-size:13px;}</style></head><body>
+          <h2>${esc(data.title_en)}</h2><p>${esc(data.body_en)}</p>
+          <hr/><h2>${esc(data.title_bn)}</h2><p>${esc(data.body_bn)}</p>
+          <div class="sig"><div>Patient / Guardian Signature: ___________________</div><div>Doctor / Witness Signature: ___________________</div></div>
+          <script>window.print();<\/script></body></html>`);
+        win.document.close();
+      } catch (e) {
+        document.getElementById("rx-cmp-out").innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
       }
     });
   </script>

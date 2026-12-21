@@ -246,5 +246,74 @@ class PodCheckIn(Base):
     checked_in_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+# --- PREV Comply: Multi-Clinic Compliance Vault, BMW Logs & Hash-Chained Audit ---
+
+
+class ClinicComplianceProfile(Base):
+    """Per-clinic compliance configuration & tracked expiry dates."""
+    __tablename__ = "clinic_compliance_profiles"
+
+    clinic_id = Column(String(64), primary_key=True, index=True)
+    clinic_name = Column(String(160), nullable=False, default="WB Outpatient Clinic")
+    district = Column(String(64), nullable=False, default="Kolkata")
+    jurisdiction = Column(String(16), nullable=False, default="IN-WB")
+    performs_procedures = Column(Boolean, default=True, nullable=False)
+    has_imaging = Column(Boolean, default=False, nullable=False)
+    dispenses_h1_x = Column(Boolean, default=False, nullable=False)
+    multi_doctor = Column(Boolean, default=False, nullable=False)
+    document_expiries_json = Column(Text, nullable=False, default="{}")
+    cbwtf_agreement_expiry = Column(String(16), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class ComplianceDocument(Base):
+    """Uploaded statutory certificate metadata (CE License, Form-III, CBWTF, Trade License)."""
+    __tablename__ = "compliance_documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    clinic_id = Column(String(64), nullable=False, index=True)
+    rule_id = Column(String(64), nullable=False, index=True)
+    filename = Column(String(180), nullable=False)
+    content_type = Column(String(80), nullable=False, default="application/octet-stream")
+    sha256 = Column(String(64), nullable=False, index=True)
+    size_bytes = Column(Integer, nullable=False, default=0)
+    stored_path = Column(String(300), nullable=False)
+    uploaded_by = Column(String(80), nullable=False, default="clinic_admin")
+    uploaded_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BMWLogRecord(Base):
+    """Persisted WBPCB Bio-Medical Waste daily pickup/weight record."""
+    __tablename__ = "bmw_log_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    clinic_id = Column(String(64), nullable=False, index=True)
+    log_date = Column(String(10), nullable=False, index=True)  # YYYY-MM-DD
+    yellow_kg = Column(Float, nullable=False, default=0.0)
+    red_kg = Column(Float, nullable=False, default=0.0)
+    white_kg = Column(Float, nullable=False, default=0.0)
+    blue_kg = Column(Float, nullable=False, default=0.0)
+    storage_hours = Column(Float, nullable=False, default=0.0)
+    cbwtf_receipt_ref = Column(String(64), nullable=True)
+    actor_id = Column(String(80), nullable=False, default="desk_operator")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ComplianceAuditEntry(Base):
+    """Append-only, SHA-256 hash-chained per-clinic compliance audit ledger."""
+    __tablename__ = "compliance_audit_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    clinic_id = Column(String(64), nullable=False, index=True)
+    seq = Column(Integer, nullable=False, index=True)
+    timestamp_utc = Column(String(48), nullable=False)
+    actor_id = Column(String(80), nullable=False)
+    event_type = Column(String(64), nullable=False, index=True)
+    rule_id = Column(String(64), nullable=True, index=True)
+    payload_sha256 = Column(String(64), nullable=False)
+    prev_hash = Column(String(64), nullable=False)
+    event_hash = Column(String(64), unique=True, nullable=False, index=True)
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)

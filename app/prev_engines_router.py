@@ -1,17 +1,135 @@
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import importlib.util
+import json
+import os
+import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from .database import (
+    BMWLogRecord,
+    ClinicComplianceProfile,
+    ComplianceAuditEntry,
+    ComplianceDocument,
+    SessionLocal,
+)
 
 router = APIRouter(prefix="/api/prev", tags=["PREV Engines"])
 
 _MEDICAL_ROOT = Path(__file__).resolve().parent.parent.parent
 _VENDORED_ROOT = Path(__file__).resolve().parent / "prev_engines"
+_VAULT_ROOT = Path(__file__).resolve().parent.parent / "compliance_vault"
+_MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB limit per certificate
+_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{2,64}$")
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def _sanitize_clinic_id(clinic_id: str) -> str:
+    cid = clinic_id.strip()
+    if not _SAFE_ID_RE.match(cid):
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid clinic_id (use 2-64 letters, digits, underscores, or hyphens).",
+        )
+    return cid
+
+
+def _sanitize_filename(name: str) -> str:
+    base = Path(name).name
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", base).strip("._")
+    return (cleaned or "document.bin")[:120]
+
+
+def _require_comply_auth(
+    x_prev_api_key: Optional[str] = Header(default=None),
+    x_actor_id: Optional[str] = Header(default=None),
+    x_actor_role: Optional[str] = Header(default=None),
+) -> Dict[str, str]:
+    configured = os.getenv("PREV_COMPLY_API_KEY")
+    env_mode = os.getenv("PREV_ENV", os.getenv("ENV", "")).lower()
+    if not configured:
+        if env_mode == "production":
+            raise HTTPException(
+                status_code=503,
+                detail="PREV_COMPLY_API_KEY must be configured in production.",
+            )
+    else:
+        if not x_prev_api_key or not hmac.compare_digest(x_prev_api_key, configured):
+            raise HTTPException(status_code=401, detail="Invalid or missing X-PREV-API-Key header.")
+    return {
+        "actor_id": (x_actor_id or "desk_operator")[:80],
+        "actor_role": (x_actor_role or "admin")[:32],
+    }
+
+
+def _load_audit_chain(db: Session, mod, clinic_id: str):
+    rows = (
+        db.query(ComplianceAuditEntry)
+        .filter(ComplianceAuditEntry.clinic_id == clinic_id)
+        .order_by(ComplianceAuditEntry.seq.asc())
+        .all()
+    )
+    return [
+        mod.AuditEvent(
+            seq=r.seq,
+            timestamp_utc=r.timestamp_utc,
+            actor_id=r.actor_id,
+            event_type=r.event_type,
+            rule_id=r.rule_id,
+            payload_sha256=r.payload_sha256,
+            prev_hash=r.prev_hash,
+            event_hash=r.event_hash,
+        )
+        for r in rows
+    ]
+
+
+def _append_persisted_audit(
+    db: Session,
+    mod,
+    clinic_id: str,
+    actor_id: str,
+    event_type: str,
+    payload: Dict[str, Any],
+    rule_id: Optional[str] = None,
+):
+    chain = _load_audit_chain(db, mod, clinic_id)
+    ev = mod.append_audit_event(
+        chain,
+        actor_id=actor_id,
+        event_type=event_type,
+        payload=payload,
+        rule_id=rule_id,
+    )
+    row = ComplianceAuditEntry(
+        clinic_id=clinic_id,
+        seq=ev.seq,
+        timestamp_utc=ev.timestamp_utc,
+        actor_id=ev.actor_id,
+        event_type=ev.event_type,
+        rule_id=ev.rule_id,
+        payload_sha256=ev.payload_sha256,
+        prev_hash=ev.prev_hash,
+        event_hash=ev.event_hash,
+    )
+    db.add(row)
+    return ev
 
 
 def _resolve_engine_path(repo_dir: str, module_file: str) -> Optional[Path]:
@@ -100,6 +218,70 @@ class CMESummaryIn(BaseModel):
     required_hours: float = Field(default=30.0, gt=0.0, le=500.0)
 
 
+class ClinicProfileIn(BaseModel):
+    clinic_name: str = Field(default="WB Outpatient Clinic", max_length=120)
+    district: str = Field(default="Kolkata", max_length=64)
+    jurisdiction: str = Field(default="IN-WB", max_length=16)
+    performs_procedures: bool = True
+    has_imaging: bool = False
+    dispenses_h1_x: bool = False
+    multi_doctor: bool = False
+
+
+class ComplyReadinessIn(BaseModel):
+    profile: ClinicProfileIn = Field(default_factory=ClinicProfileIn)
+    document_expiries: Dict[str, str] = Field(default_factory=dict)
+
+
+class BMWLogEntryIn(BaseModel):
+    log_date: str = Field(..., min_length=10, max_length=10)
+    yellow_kg: float = Field(default=0.0, ge=0.0)
+    red_kg: float = Field(default=0.0, ge=0.0)
+    white_kg: float = Field(default=0.0, ge=0.0)
+    blue_kg: float = Field(default=0.0, ge=0.0)
+    storage_hours: float = Field(default=0.0, ge=0.0)
+    cbwtf_receipt_ref: Optional[str] = Field(default=None, max_length=64)
+
+
+class ComplyBMWIn(BaseModel):
+    entries: List[BMWLogEntryIn] = Field(default_factory=list, max_length=1000)
+    year: Optional[int] = Field(default=None, ge=2020, le=2100)
+    cbwtf_agreement_expiry: Optional[str] = Field(default=None, max_length=16)
+
+
+class ComplyRxCheckIn(BaseModel):
+    doctor_name: str = Field(default="", max_length=120)
+    wbmc_reg_no: str = Field(default="", max_length=64)
+    degrees: str = Field(default="", max_length=120)
+    medicines: List[Dict[str, str]] = Field(default_factory=list, max_length=100)
+    brand_exception_reason: Optional[str] = Field(default=None, max_length=200)
+
+
+class ComplyBinderIn(BaseModel):
+    profile: ClinicProfileIn = Field(default_factory=ClinicProfileIn)
+    document_expiries: Dict[str, str] = Field(default_factory=dict)
+    bmw_entries: List[BMWLogEntryIn] = Field(default_factory=list, max_length=1000)
+    bmw_year: Optional[int] = Field(default=None, ge=2020, le=2100)
+    cbwtf_agreement_expiry: Optional[str] = Field(default=None, max_length=16)
+
+
+class ComplyConsentIn(BaseModel):
+    template_key: str = Field(default="general_opd_procedure", max_length=64)
+
+
+class ComplyClinicSaveIn(BaseModel):
+    profile: ClinicProfileIn = Field(default_factory=ClinicProfileIn)
+    document_expiries: Dict[str, str] = Field(default_factory=dict)
+    cbwtf_agreement_expiry: Optional[str] = Field(default=None, max_length=16)
+
+
+class ComplyDocumentUploadIn(BaseModel):
+    rule_id: str = Field(..., min_length=2, max_length=64)
+    filename: str = Field(..., min_length=1, max_length=180)
+    content_type: str = Field(default="application/pdf", max_length=80)
+    content_b64: str = Field(..., min_length=4)
+
+
 @router.get("/status")
 def prev_engines_status():
     return {
@@ -108,6 +290,7 @@ def prev_engines_status():
         "prev_rx": _resolve_engine_path("prev-rx", "prev_rx.py") is not None,
         "prev_care": _resolve_engine_path("prev-care", "prev_care.py") is not None,
         "prev_cme": _resolve_engine_path("prev-cme", "prev_cme.py") is not None,
+        "prev_comply": _resolve_engine_path("prev-comply", "prev_comply.py") is not None,
         "raw_phi_stored": False,
     }
 
@@ -192,3 +375,454 @@ def prev_cme_summary(payload: CMESummaryIn):
     mod = _require_sibling("prev-cme", "prev_cme.py")
     items = [mod.CMECredit(title=c.title, hours=c.hours, category=c.category) for c in payload.credits]
     return mod.summarize_cme(items, required_hours=payload.required_hours)
+
+
+@router.get("/comply/rules")
+def prev_comply_rules(jurisdiction: str = "IN-WB"):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    return {"jurisdiction": jurisdiction, "rules": mod.list_rules(jurisdiction), "disclaimer": mod.DISCLAIMER}
+
+
+@router.post("/comply/readiness")
+def prev_comply_readiness(payload: ComplyReadinessIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    profile = mod.ClinicProfile(**payload.profile.model_dump())
+    return mod.evaluate_readiness(profile, document_expiries=payload.document_expiries)
+
+
+@router.post("/comply/bmw/form4")
+def prev_comply_bmw_form4(payload: ComplyBMWIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    try:
+        entries = [mod.BMWLogEntry(**e.model_dump()) for e in payload.entries]
+        return mod.summarize_bmw_logs(
+            entries,
+            year=payload.year,
+            cbwtf_agreement_expiry=payload.cbwtf_agreement_expiry,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.post("/comply/rx/check")
+def prev_comply_rx_check(payload: ComplyRxCheckIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    return mod.check_rx_compliance(
+        doctor_name=payload.doctor_name,
+        wbmc_reg_no=payload.wbmc_reg_no,
+        degrees=payload.degrees,
+        medicines=payload.medicines,
+        brand_exception_reason=payload.brand_exception_reason,
+    )
+
+
+@router.post("/comply/consent")
+def prev_comply_consent(payload: ComplyConsentIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    try:
+        return mod.get_consent_template(payload.template_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.post("/comply/binder")
+def prev_comply_binder(payload: ComplyBinderIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    try:
+        profile = mod.ClinicProfile(**payload.profile.model_dump())
+        readiness = mod.evaluate_readiness(profile, document_expiries=payload.document_expiries)
+        bmw_summary = None
+        if payload.bmw_entries or payload.cbwtf_agreement_expiry:
+            entries = [mod.BMWLogEntry(**e.model_dump()) for e in payload.bmw_entries]
+            bmw_summary = mod.summarize_bmw_logs(
+                entries,
+                year=payload.bmw_year,
+                cbwtf_agreement_expiry=payload.cbwtf_agreement_expiry,
+            )
+        chain = []
+        mod.append_audit_event(chain, "desk_operator", "readiness_evaluated", {"score": readiness["readiness_score"]})
+        if bmw_summary is not None:
+            mod.append_audit_event(
+                chain,
+                "desk_operator",
+                "bmw_form4_summarized",
+                {"grand_total_kg": bmw_summary["grand_total_kg"]},
+                rule_id="wbpcb_bmw_form4",
+            )
+        return mod.build_inspection_binder(profile, readiness, bmw_summary=bmw_summary, audit_chain=chain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+# --- Persistent Multi-Clinic Compliance Endpoints (DB + File Vault + Audit Chain) ---
+
+
+@router.get("/comply/clinics/{clinic_id}/profile")
+def prev_comply_get_clinic_profile(
+    clinic_id: str,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    row = db.query(ClinicComplianceProfile).filter(ClinicComplianceProfile.clinic_id == cid).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"Clinic profile '{cid}' not found.")
+    return {
+        "clinic_id": row.clinic_id,
+        "profile": {
+            "clinic_name": row.clinic_name,
+            "district": row.district,
+            "jurisdiction": row.jurisdiction,
+            "performs_procedures": row.performs_procedures,
+            "has_imaging": row.has_imaging,
+            "dispenses_h1_x": row.dispenses_h1_x,
+            "multi_doctor": row.multi_doctor,
+        },
+        "document_expiries": json.loads(row.document_expiries_json or "{}"),
+        "cbwtf_agreement_expiry": row.cbwtf_agreement_expiry,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
+@router.put("/comply/clinics/{clinic_id}/profile")
+def prev_comply_save_clinic_profile(
+    clinic_id: str,
+    payload: ComplyClinicSaveIn,
+    db: Session = Depends(get_db),
+    actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    row = db.query(ClinicComplianceProfile).filter(ClinicComplianceProfile.clinic_id == cid).first()
+    if not row:
+        row = ClinicComplianceProfile(clinic_id=cid)
+        db.add(row)
+    p = payload.profile
+    row.clinic_name = p.clinic_name
+    row.district = p.district
+    row.jurisdiction = p.jurisdiction
+    row.performs_procedures = p.performs_procedures
+    row.has_imaging = p.has_imaging
+    row.dispenses_h1_x = p.dispenses_h1_x
+    row.multi_doctor = p.multi_doctor
+    row.document_expiries_json = json.dumps(payload.document_expiries, sort_keys=True)
+    row.cbwtf_agreement_expiry = payload.cbwtf_agreement_expiry
+
+    _append_persisted_audit(
+        db,
+        mod,
+        cid,
+        actor_id=actor["actor_id"],
+        event_type="profile_saved",
+        payload={"clinic_name": p.clinic_name, "district": p.district, "expiries": payload.document_expiries},
+    )
+    db.commit()
+    profile_obj = mod.ClinicProfile(**p.model_dump())
+    readiness = mod.evaluate_readiness(profile_obj, document_expiries=payload.document_expiries)
+    return {"clinic_id": cid, "saved": True, "readiness": readiness}
+
+
+@router.get("/comply/clinics/{clinic_id}/bmw")
+def prev_comply_list_bmw(
+    clinic_id: str,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    rows = (
+        db.query(BMWLogRecord)
+        .filter(BMWLogRecord.clinic_id == cid)
+        .order_by(BMWLogRecord.log_date.desc(), BMWLogRecord.id.desc())
+        .limit(1000)
+        .all()
+    )
+    return {
+        "clinic_id": cid,
+        "entries": [
+            {
+                "id": r.id,
+                "log_date": r.log_date,
+                "yellow_kg": r.yellow_kg,
+                "red_kg": r.red_kg,
+                "white_kg": r.white_kg,
+                "blue_kg": r.blue_kg,
+                "storage_hours": r.storage_hours,
+                "cbwtf_receipt_ref": r.cbwtf_receipt_ref,
+                "actor_id": r.actor_id,
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/comply/clinics/{clinic_id}/bmw")
+def prev_comply_add_bmw(
+    clinic_id: str,
+    entry: BMWLogEntryIn,
+    db: Session = Depends(get_db),
+    actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    row = BMWLogRecord(
+        clinic_id=cid,
+        log_date=entry.log_date,
+        yellow_kg=entry.yellow_kg,
+        red_kg=entry.red_kg,
+        white_kg=entry.white_kg,
+        blue_kg=entry.blue_kg,
+        storage_hours=entry.storage_hours,
+        cbwtf_receipt_ref=entry.cbwtf_receipt_ref,
+        actor_id=actor["actor_id"],
+    )
+    db.add(row)
+    ev = _append_persisted_audit(
+        db,
+        mod,
+        cid,
+        actor_id=actor["actor_id"],
+        event_type="bmw_logged",
+        rule_id="wbpcb_bmw_form4",
+        payload=entry.model_dump(),
+    )
+    db.commit()
+    db.refresh(row)
+    return {"id": row.id, "clinic_id": cid, "audit_event_hash": ev.event_hash}
+
+
+@router.get("/comply/clinics/{clinic_id}/bmw/form4")
+def prev_comply_persisted_form4(
+    clinic_id: str,
+    year: Optional[int] = None,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    profile_row = db.query(ClinicComplianceProfile).filter(ClinicComplianceProfile.clinic_id == cid).first()
+    rows = db.query(BMWLogRecord).filter(BMWLogRecord.clinic_id == cid).all()
+    entries = [
+        mod.BMWLogEntry(
+            log_date=r.log_date,
+            yellow_kg=r.yellow_kg,
+            red_kg=r.red_kg,
+            white_kg=r.white_kg,
+            blue_kg=r.blue_kg,
+            storage_hours=r.storage_hours,
+            cbwtf_receipt_ref=r.cbwtf_receipt_ref,
+        )
+        for r in rows
+    ]
+    return mod.summarize_bmw_logs(
+        entries,
+        year=year,
+        cbwtf_agreement_expiry=profile_row.cbwtf_agreement_expiry if profile_row else None,
+    )
+
+
+@router.post("/comply/clinics/{clinic_id}/documents")
+def prev_comply_upload_document(
+    clinic_id: str,
+    payload: ComplyDocumentUploadIn,
+    db: Session = Depends(get_db),
+    actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    try:
+        raw_bytes = base64.b64decode(payload.content_b64, validate=True)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid base64 content.")
+    if len(raw_bytes) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Document exceeds 5 MB limit.")
+
+    digest = hashlib.sha256(raw_bytes).hexdigest()
+    safe_name = _sanitize_filename(payload.filename)
+    clinic_dir = _VAULT_ROOT / cid
+    clinic_dir.mkdir(parents=True, exist_ok=True)
+    target = clinic_dir / f"{digest[:16]}_{safe_name}"
+    target.write_bytes(raw_bytes)
+
+    doc = ComplianceDocument(
+        clinic_id=cid,
+        rule_id=payload.rule_id,
+        filename=safe_name,
+        content_type=payload.content_type,
+        sha256=digest,
+        size_bytes=len(raw_bytes),
+        stored_path=str(target),
+        uploaded_by=actor["actor_id"],
+    )
+    db.add(doc)
+    ev = _append_persisted_audit(
+        db,
+        mod,
+        cid,
+        actor_id=actor["actor_id"],
+        event_type="document_uploaded",
+        rule_id=payload.rule_id,
+        payload={"filename": safe_name, "sha256": digest, "size_bytes": len(raw_bytes)},
+    )
+    db.commit()
+    db.refresh(doc)
+    return {
+        "id": doc.id,
+        "clinic_id": cid,
+        "rule_id": doc.rule_id,
+        "filename": doc.filename,
+        "sha256": doc.sha256,
+        "size_bytes": doc.size_bytes,
+        "audit_event_hash": ev.event_hash,
+    }
+
+
+@router.get("/comply/clinics/{clinic_id}/documents")
+def prev_comply_list_documents(
+    clinic_id: str,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    rows = (
+        db.query(ComplianceDocument)
+        .filter(ComplianceDocument.clinic_id == cid)
+        .order_by(ComplianceDocument.uploaded_at.desc())
+        .all()
+    )
+    return {
+        "clinic_id": cid,
+        "documents": [
+            {
+                "id": r.id,
+                "rule_id": r.rule_id,
+                "filename": r.filename,
+                "content_type": r.content_type,
+                "sha256": r.sha256,
+                "size_bytes": r.size_bytes,
+                "uploaded_by": r.uploaded_by,
+                "uploaded_at": r.uploaded_at.isoformat() if r.uploaded_at else None,
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.get("/comply/clinics/{clinic_id}/audit")
+def prev_comply_get_audit(
+    clinic_id: str,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    chain = _load_audit_chain(db, mod, cid)
+    integrity = mod.verify_audit_chain(chain)
+    return {
+        "clinic_id": cid,
+        "integrity": integrity,
+        "events": [
+            {
+                "seq": ev.seq,
+                "timestamp_utc": ev.timestamp_utc,
+                "actor_id": ev.actor_id,
+                "event_type": ev.event_type,
+                "rule_id": ev.rule_id,
+                "payload_sha256": ev.payload_sha256,
+                "prev_hash": ev.prev_hash,
+                "event_hash": ev.event_hash,
+            }
+            for ev in chain
+        ],
+    }
+
+
+@router.get("/comply/clinics/{clinic_id}/reminders")
+def prev_comply_reminders(
+    clinic_id: str,
+    db: Session = Depends(get_db),
+    _actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    row = db.query(ClinicComplianceProfile).filter(ClinicComplianceProfile.clinic_id == cid).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"Clinic profile '{cid}' not found.")
+    profile_obj = mod.ClinicProfile(
+        clinic_name=row.clinic_name,
+        district=row.district,
+        jurisdiction=row.jurisdiction,
+        performs_procedures=row.performs_procedures,
+        has_imaging=row.has_imaging,
+        dispenses_h1_x=row.dispenses_h1_x,
+        multi_doctor=row.multi_doctor,
+    )
+    readiness = mod.evaluate_readiness(profile_obj, document_expiries=json.loads(row.document_expiries_json or "{}"))
+    alerts = [
+        {
+            "rule_id": item["rule_id"],
+            "title": item["title"],
+            "severity": item["status"],
+            "days_left": item["days_left"],
+            "message": f"{item['title']}: {item['note']} {item['action_hint']}",
+        }
+        for item in readiness["items"]
+        if item["status"] in {"red", "amber"}
+    ]
+    return {"clinic_id": cid, "alert_count": len(alerts), "alerts": alerts}
+
+
+@router.post("/comply/clinics/{clinic_id}/binder")
+def prev_comply_persisted_binder(
+    clinic_id: str,
+    year: Optional[int] = None,
+    db: Session = Depends(get_db),
+    actor: Dict[str, str] = Depends(_require_comply_auth),
+):
+    cid = _sanitize_clinic_id(clinic_id)
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    row = db.query(ClinicComplianceProfile).filter(ClinicComplianceProfile.clinic_id == cid).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"Clinic profile '{cid}' not found.")
+    profile_obj = mod.ClinicProfile(
+        clinic_name=row.clinic_name,
+        district=row.district,
+        jurisdiction=row.jurisdiction,
+        performs_procedures=row.performs_procedures,
+        has_imaging=row.has_imaging,
+        dispenses_h1_x=row.dispenses_h1_x,
+        multi_doctor=row.multi_doctor,
+    )
+    expiries = json.loads(row.document_expiries_json or "{}")
+    readiness = mod.evaluate_readiness(profile_obj, document_expiries=expiries)
+    bmw_rows = db.query(BMWLogRecord).filter(BMWLogRecord.clinic_id == cid).all()
+    bmw_entries = [
+        mod.BMWLogEntry(
+            log_date=r.log_date,
+            yellow_kg=r.yellow_kg,
+            red_kg=r.red_kg,
+            white_kg=r.white_kg,
+            blue_kg=r.blue_kg,
+            storage_hours=r.storage_hours,
+            cbwtf_receipt_ref=r.cbwtf_receipt_ref,
+        )
+        for r in bmw_rows
+    ]
+    bmw_summary = mod.summarize_bmw_logs(
+        bmw_entries,
+        year=year,
+        cbwtf_agreement_expiry=row.cbwtf_agreement_expiry,
+    )
+    _append_persisted_audit(
+        db,
+        mod,
+        cid,
+        actor_id=actor["actor_id"],
+        event_type="binder_generated",
+        payload={"score": readiness["readiness_score"], "bmw_total_kg": bmw_summary["grand_total_kg"]},
+    )
+    db.commit()
+    chain = _load_audit_chain(db, mod, cid)
+    result = mod.build_inspection_binder(profile_obj, readiness, bmw_summary=bmw_summary, audit_chain=chain)
+    doc_count = db.query(ComplianceDocument).filter(ComplianceDocument.clinic_id == cid).count()
+    result["binder"]["vault_document_count"] = doc_count
+    return result
