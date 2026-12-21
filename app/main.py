@@ -314,7 +314,12 @@ def list_alerts(doctor_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/automations/run")
-def trigger_automations(db: Session = Depends(get_db)):
+def trigger_automations(
+    token: Optional[str] = None,
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+    db: Session = Depends(get_db),
+):
+    _require_optional_token("ADMIN_TOKEN", x_admin_token or token, "Invalid or missing admin token")
     return run_daily_automations(db)
 
 
@@ -345,10 +350,13 @@ def _verify_p256_raw(pub_b64: str, sig_b64: str, canonical: str) -> bool:
 
 def _require_optional_token(env_name: str, header_val: Optional[str], detail: str) -> None:
     expected = os.getenv(env_name, "").strip()
-    if expected:
-        provided = (header_val or "").strip()
-        if not secrets.compare_digest(provided, expected):
-            raise HTTPException(status_code=401, detail=detail)
+    if not expected:
+        if os.getenv("ENV", "").strip().lower() == "production":
+            raise HTTPException(status_code=503, detail=f"{env_name} must be configured in production")
+        return
+    provided = (header_val or "").strip()
+    if not secrets.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail=detail)
 
 
 class PodCheckInIn(BaseModel):

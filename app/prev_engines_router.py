@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/prev", tags=["PREV Engines"])
 
@@ -39,41 +39,54 @@ def _require_sibling(repo_dir: str, module_file: str):
     return mod
 
 
+class PodEvaluateIn(BaseModel):
+    pod_id: str = Field(default="POD-PRL-01", max_length=32)
+    systolic_bp: Optional[int] = Field(default=None, ge=40, le=300)
+    diastolic_bp: Optional[int] = Field(default=None, ge=20, le=200)
+    heart_rate_bpm: Optional[int] = Field(default=None, ge=20, le=260)
+    spo2_percent: Optional[float] = Field(default=None, ge=50.0, le=100.0)
+    height_cm: Optional[float] = Field(default=None, gt=30.0, le=260.0)
+    weight_kg: Optional[float] = Field(default=None, gt=2.0, le=400.0)
+    waist_cm: Optional[float] = Field(default=None, gt=20.0, le=250.0)
+    glucose_mg_dl: Optional[float] = Field(default=None, ge=20.0, le=1000.0)
+    fasting: bool = True
+
+
 class LabParseIn(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=50_000)
 
 
 class RxReviewIn(BaseModel):
-    meds: List[str]
-    egfr: Optional[float] = None
-    creatinine_mg_dl: Optional[float] = None
-    age: Optional[int] = None
-    sex: Optional[str] = None
+    meds: List[str] = Field(min_length=1, max_length=50)
+    egfr: Optional[float] = Field(default=None, gt=0.0, le=200.0)
+    creatinine_mg_dl: Optional[float] = Field(default=None, gt=0.0, le=30.0)
+    age: Optional[int] = Field(default=None, gt=0, le=120)
+    sex: Optional[str] = Field(default=None, max_length=16)
 
 
 class ScreeningsIn(BaseModel):
-    age: int
-    last_logged_days: Dict[str, int] = {}
+    age: int = Field(ge=0, le=120)
+    last_logged_days: Dict[str, int] = Field(default_factory=dict)
     has_diabetes_risk: bool = False
 
 
 class AdvisoryIn(BaseModel):
-    temp_c: float
-    humidity_pct: float
-    aqi: int
+    temp_c: float = Field(ge=-20.0, le=60.0)
+    humidity_pct: float = Field(ge=0.0, le=100.0)
+    aqi: int = Field(ge=0, le=2000)
     monsoon_season: bool = False
-    city: str = "Purulia"
+    city: str = Field(default="Purulia", max_length=64)
 
 
 class CMECreditIn(BaseModel):
-    title: str
-    hours: float
-    category: str = "General"
+    title: str = Field(min_length=1, max_length=120)
+    hours: float = Field(ge=0.0, le=200.0)
+    category: str = Field(default="General", max_length=40)
 
 
 class CMESummaryIn(BaseModel):
-    credits: List[CMECreditIn]
-    required_hours: float = 30.0
+    credits: List[CMECreditIn] = Field(max_length=200)
+    required_hours: float = Field(default=30.0, gt=0.0, le=500.0)
 
 
 @router.get("/status")
@@ -86,6 +99,31 @@ def prev_engines_status():
         "prev_cme": (_MEDICAL_ROOT / "prev-cme" / "prev_cme.py").is_file(),
         "raw_phi_stored": False,
     }
+
+
+@router.post("/pod/evaluate")
+def prev_pod_evaluate(payload: PodEvaluateIn):
+    mod = _require_sibling("prev-pod", "pod_engine.py")
+    try:
+        data = mod.PodVitalsInput(
+            systolic_bp=payload.systolic_bp,
+            diastolic_bp=payload.diastolic_bp,
+            heart_rate_bpm=payload.heart_rate_bpm,
+            spo2_percent=payload.spo2_percent,
+            height_cm=payload.height_cm,
+            weight_kg=payload.weight_kg,
+            waist_cm=payload.waist_cm,
+            glucose_mg_dl=payload.glucose_mg_dl,
+            fasting=payload.fasting,
+        )
+        summary = mod.evaluate_pod_session(data, pod_id=payload.pod_id)
+        return {
+            "summary": summary,
+            "handoff": mod.build_handoff_token(summary),
+            "fhir_bundle": mod.to_fhir_bundle(summary),
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post("/lab/parse")
@@ -103,12 +141,15 @@ def prev_lab_parse(payload: LabParseIn):
 @router.post("/rx/review")
 def prev_rx_review(payload: RxReviewIn):
     mod = _require_sibling("prev-rx", "prev_rx.py")
-    egfr = payload.egfr
-    if egfr is None and payload.creatinine_mg_dl and payload.age and payload.sex:
-        egfr = mod.egfr_ckd_epi_2021(payload.creatinine_mg_dl, payload.age, payload.sex)
-    result = mod.review_prescription(payload.meds, egfr=egfr)
-    result["egfr_used"] = egfr
-    return result
+    try:
+        egfr = payload.egfr
+        if egfr is None and payload.creatinine_mg_dl and payload.age and payload.sex:
+            egfr = mod.egfr_ckd_epi_2021(payload.creatinine_mg_dl, payload.age, payload.sex)
+        result = mod.review_prescription(payload.meds, egfr=egfr)
+        result["egfr_used"] = egfr
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post("/care/screenings")
