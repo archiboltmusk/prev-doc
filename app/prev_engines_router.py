@@ -11,11 +11,22 @@ from pydantic import BaseModel, Field
 router = APIRouter(prefix="/api/prev", tags=["PREV Engines"])
 
 _MEDICAL_ROOT = Path(__file__).resolve().parent.parent.parent
+_VENDORED_ROOT = Path(__file__).resolve().parent / "prev_engines"
+
+
+def _resolve_engine_path(repo_dir: str, module_file: str) -> Optional[Path]:
+    sibling = _MEDICAL_ROOT / repo_dir / module_file
+    if sibling.is_file():
+        return sibling
+    vendored = _VENDORED_ROOT / module_file
+    if vendored.is_file():
+        return vendored
+    return None
 
 
 def _load_sibling(repo_dir: str, module_file: str):
-    path = _MEDICAL_ROOT / repo_dir / module_file
-    if not path.is_file():
+    path = _resolve_engine_path(repo_dir, module_file)
+    if path is None:
         return None
     mod_name = f"prev_sibling_{repo_dir.replace('-', '_')}"
     if mod_name in sys.modules:
@@ -92,11 +103,11 @@ class CMESummaryIn(BaseModel):
 @router.get("/status")
 def prev_engines_status():
     return {
-        "prev_pod": (_MEDICAL_ROOT / "prev-pod" / "pod_engine.py").is_file(),
-        "prev_lab": (_MEDICAL_ROOT / "prev-lab" / "prev_lab.py").is_file(),
-        "prev_rx": (_MEDICAL_ROOT / "prev-rx" / "prev_rx.py").is_file(),
-        "prev_care": (_MEDICAL_ROOT / "prev-care" / "prev_care.py").is_file(),
-        "prev_cme": (_MEDICAL_ROOT / "prev-cme" / "prev_cme.py").is_file(),
+        "prev_pod": _resolve_engine_path("prev-pod", "pod_engine.py") is not None,
+        "prev_lab": _resolve_engine_path("prev-lab", "prev_lab.py") is not None,
+        "prev_rx": _resolve_engine_path("prev-rx", "prev_rx.py") is not None,
+        "prev_care": _resolve_engine_path("prev-care", "prev_care.py") is not None,
+        "prev_cme": _resolve_engine_path("prev-cme", "prev_cme.py") is not None,
         "raw_phi_stored": False,
     }
 
