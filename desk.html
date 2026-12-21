@@ -125,19 +125,31 @@
       -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 20%, #000 10%, transparent 82%);
     }
 
-    /* Liquid Glass primitive */
+    /* Liquid Glass primitive (iOS 26 / Tahoe optical lens standard) */
     .glass {
       position: relative;
-      background: var(--glass-fill);
-      border: 1px solid var(--glass-stroke);
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 44%, rgba(255, 255, 255, 0.055) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(36px) saturate(210%) brightness(1.04);
+      -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.04);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.24),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-        0 20px 54px rgba(0, 0, 0, 0.48),
-        0 1px 2px rgba(0, 0, 0, 0.35);
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.10),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        0 24px 64px rgba(0, 0, 0, 0.56),
+        0 2px 6px rgba(0, 0, 0, 0.38);
+      transition: transform 0.38s var(--ease-spring), border-color 0.28s ease, box-shadow 0.38s var(--ease-spring);
       overflow: hidden;
+    }
+    .glass:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.44),
+        inset 0 0 0 0.5px rgba(103, 232, 249, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 28px 72px rgba(0, 0, 0, 0.62),
+        0 0 36px rgba(103, 232, 249, 0.06);
     }
     .glass::before {
       content: "";
@@ -146,10 +158,10 @@
       pointer-events: none;
       border-radius: inherit;
       background: radial-gradient(
-        400px circle at var(--mx, 50%) var(--my, 0%),
-        rgba(255, 255, 255, 0.13),
-        rgba(255, 255, 255, 0.025) 36%,
-        transparent 64%
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.16),
+        rgba(103, 232, 249, 0.05) 34%,
+        transparent 66%
       );
       opacity: var(--glint, 0);
       transition: opacity 0.32s var(--ease-spring);
@@ -161,11 +173,17 @@
       pointer-events: none;
       border-radius: inherit;
       padding: 1px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.32), rgba(255,255,255,0.04) 40%, rgba(255,255,255,0.02) 70%, rgba(103,232,249,0.2));
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.48),
+        rgba(255, 255, 255, 0.06) 36%,
+        rgba(165, 180, 252, 0.08) 64%,
+        rgba(103, 232, 249, 0.32)
+      );
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       -webkit-mask-composite: xor;
       mask-composite: exclude;
-      opacity: 0.65;
+      opacity: 0.72;
     }
 
     .tick {
@@ -340,24 +358,104 @@
       max-width: 100%;
     }
     .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       border: 0;
       background: transparent;
       color: var(--ink-2);
-      padding: 9px 16px;
+      padding: 9px 15px;
       border-radius: 999px;
       font-family: var(--font);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.25s var(--ease-spring), color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+      letter-spacing: -0.01em;
+      transition: background 0.25s var(--ease-spring), color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring), transform 0.2s var(--ease-spring);
     }
-    .tab-btn:hover { color: #fff; }
+    .tab-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.78;
+      transition: transform 0.25s var(--ease-spring), opacity 0.2s ease;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .tab-btn:hover svg { opacity: 1; transform: scale(1.08); }
+    .tab-btn:active { transform: scale(0.96); }
     .tab-btn.active {
-      background: linear-gradient(180deg, #ffffff 0%, #dbe4f0 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #dce6f4 100%);
       color: #050608;
       font-weight: 600;
-      box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(103, 232, 249, 0.18), 0 2px 6px rgba(0,0,0,0.28);
     }
+    .tab-btn.active svg { opacity: 1; }
+
+    /* Hero Trust Strip (zero-clutter engineering proof) */
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .trust-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .trust-pill svg { width: 12px; height: 12px; color: var(--cyan); }
+    .trust-pill.ok svg { color: var(--emerald); }
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      opacity: 0.5;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid currentColor;
+      margin-left: 2px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 2;
+    }
+    .card-head h2 { margin: 0; }
+    .icon-chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--cyan);
+      background: linear-gradient(155deg, rgba(103, 232, 249, 0.18), rgba(165, 180, 252, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+    .icon-chip.em {
+      color: var(--emerald);
+      background: linear-gradient(155deg, rgba(74, 222, 128, 0.18), rgba(16, 185, 129, 0.06));
+    }
+    .icon-chip.am {
+      color: var(--amber);
+      background: linear-gradient(155deg, rgba(252, 211, 77, 0.18), rgba(245, 158, 11, 0.06));
+    }
+    .icon-chip svg { width: 17px; height: 17px; }
 
     .panel { display: none; }
     .panel.active {
@@ -620,7 +718,12 @@
   <header>
     <div class="dock">
       <a class="brand" href="/prev">
-        <span class="brand-mark">PV</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/>
+            <path d="M8.5 12h2l1.2-2.5 1.8 5L14.8 12h1.2"/>
+          </svg>
+        </span>
         <span>PREV Desk</span>
         <span class="brand-sub">Counter OS</span>
       </a>
@@ -636,15 +739,51 @@
     <div class="page-head">
       <div class="kicker">03 / Clinic &amp; Pharmacy Counter</div>
       <h1>Verify, dispense, audit.</h1>
+      <div class="trust-strip" aria-label="Security and clinical guarantees">
+        <span class="trust-pill ok">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+          Zero Raw PHI
+        </span>
+        <span class="trust-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>
+          SHA-256 Hash-Chained
+        </span>
+        <span class="trust-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          Offline-First OPD
+        </span>
+        <span class="trust-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+          IN-WB Rules v1.0 &bull; Keys 1&ndash;6
+        </span>
+      </div>
     </div>
 
     <div class="tabs-shell" role="tablist">
-      <button class="tab-btn active" data-tab="rx" type="button">Verify &amp; Dispense</button>
-      <button class="tab-btn" data-tab="ja" type="button">Batch-Verified Generics</button>
-      <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
-      <button class="tab-btn" data-tab="audit" type="button">H1/X Register &amp; Revocations</button>
-      <button class="tab-btn" data-tab="comply" type="button">WB Compliance</button>
-      <button class="tab-btn" data-tab="tools" type="button">Lab / Rx / Care</button>
+      <button class="tab-btn active" data-tab="rx" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+        Verify &amp; Dispense<span class="kbd-hint">1</span>
+      </button>
+      <button class="tab-btn" data-tab="ja" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><path d="M8.5 8.5l7 7"/></svg>
+        Generics<span class="kbd-hint">2</span>
+      </button>
+      <button class="tab-btn" data-tab="claim" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4z"/></svg>
+        Claim Defense<span class="kbd-hint">3</span>
+      </button>
+      <button class="tab-btn" data-tab="audit" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        H1/X &amp; Audit<span class="kbd-hint">4</span>
+      </button>
+      <button class="tab-btn" data-tab="comply" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5v4.5c0 5-3.8 9.2-9 10-5.2-.8-9-5-9-10V7.5L12 3z"/><path d="M9 12l2 2 4-4"/></svg>
+        WB Compliance<span class="kbd-hint">5</span>
+      </button>
+      <button class="tab-btn" data-tab="tools" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Lab / Rx / Care<span class="kbd-hint">6</span>
+      </button>
     </div>
 
     <section class="panel active" id="panel-rx">
@@ -791,7 +930,12 @@
         <div class="card glass">
           <span class="tick tl"></span>
           <span class="tick tr"></span>
-          <h2>WB Clinic Readiness Check</h2>
+          <div class="card-head">
+            <span class="icon-chip em" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <h2>WB Clinic Readiness Check</h2>
+          </div>
           <p class="desc">Guided West Bengal rule-card evaluator (<code>IN-WB</code>) backed by persistent SQLite/Postgres storage + SHA-256 hash-chained audit log.</p>
           <div class="row">
             <div>
@@ -878,7 +1022,12 @@
         <div class="card glass">
           <span class="tick tl"></span>
           <span class="tick tr"></span>
-          <h2>WBPCB BMW Daily Log &amp; Form-IV</h2>
+          <div class="card-head">
+            <span class="icon-chip am" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </span>
+            <h2>WBPCB BMW Daily Log &amp; Form-IV</h2>
+          </div>
           <p class="desc">Logs Yellow / Red / White / Blue weights offline in this browser and builds the June 30 Form-IV summary via <code>/api/prev/comply/bmw/form4</code>.</p>
           <div class="row">
             <div>
@@ -921,7 +1070,12 @@
         <div class="card glass">
           <span class="tick tl"></span>
           <span class="tick tr"></span>
-          <h2>WBMC Rx Check &amp; Bilingual Consent</h2>
+          <div class="card-head">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+            </span>
+            <h2>WBMC Rx Check &amp; Bilingual Consent</h2>
+          </div>
           <p class="desc">Formats generic names in <strong>ALL CAPS</strong> and prints English / Bengali consent sheets.</p>
           <div class="row">
             <div>
@@ -1083,6 +1237,15 @@
         btn.classList.add("active");
         document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
       });
+    });
+
+    // Keyboard shortcuts 1–6 for instant doctor/counter tab switching
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const idx = parseInt(e.key, 10) - 1;
+      const tabs = document.querySelectorAll(".tab-btn");
+      if (idx >= 0 && idx < tabs.length) tabs[idx].click();
     });
 
     function esc(str) {
