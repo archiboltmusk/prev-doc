@@ -643,6 +643,7 @@
       <button class="tab-btn" data-tab="ja" type="button">Batch-Verified Generics</button>
       <button class="tab-btn" data-tab="claim" type="button">Claim Defense Packet</button>
       <button class="tab-btn" data-tab="audit" type="button">H1/X Register &amp; Revocations</button>
+      <button class="tab-btn" data-tab="tools" type="button">Lab / Rx / Care</button>
     </div>
 
     <section class="panel active" id="panel-rx">
@@ -757,6 +758,82 @@
           <input id="rev-since" type="number" min="0" value="0" />
           <button class="btn" id="btn-rev" type="button">Fetch Revocations</button>
           <div id="rev-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-tools">
+      <div class="grid">
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>Lab Report Parser</h2>
+          <p class="desc">Normalizes raw lab text (strips reference ranges, converts <code>mmol/L</code> to <code>mg/dL</code>) via <code>/api/prev/lab/parse</code>.</p>
+          <label for="tool-lab-text">Raw Lab Text</label>
+          <textarea id="tool-lab-text" class="mono" rows="4" placeholder="HbA1c 5.4% (4.0-5.6)&#10;Fasting Glucose 5.5 mmol/L&#10;LDL 112 mg/dL"></textarea>
+          <button class="btn" id="btn-tool-lab" type="button">Parse Lab Values</button>
+          <div id="tool-lab-out"></div>
+        </div>
+
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>Rx Safety &amp; Renal Review</h2>
+          <p class="desc">Splits FDC brands into salts, checks renal dose adjustments, and flags Triple Whammy AKI via <code>/api/prev/rx/review</code>.</p>
+          <label for="tool-rx-meds">Medications (comma-separated)</label>
+          <input id="tool-rx-meds" placeholder="e.g. Glycomet GP 2, Telma H, Diclofenac" />
+          <div class="row">
+            <div>
+              <label for="tool-rx-cr">Creatinine (mg/dL)</label>
+              <input id="tool-rx-cr" type="number" step="0.1" min="0.2" value="1.1" />
+            </div>
+            <div>
+              <label for="tool-rx-age">Age / Sex</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="tool-rx-age" type="number" min="1" max="120" value="52" />
+                <select id="tool-rx-sex">
+                  <option value="M">M</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <button class="btn" id="btn-tool-rx" type="button">Review Prescription</button>
+          <div id="tool-rx-out"></div>
+        </div>
+
+        <div class="card glass">
+          <span class="tick tl"></span>
+          <span class="tick tr"></span>
+          <h2>Environmental Advisory</h2>
+          <p class="desc">Heat-index, AQI, and monsoon outdoor guidance via <code>/api/prev/care/advisory</code>.</p>
+          <div class="row">
+            <div>
+              <label for="tool-care-city">City</label>
+              <input id="tool-care-city" value="Purulia" />
+            </div>
+            <div>
+              <label for="tool-care-monsoon">Season</label>
+              <select id="tool-care-monsoon">
+                <option value="false">Non-Monsoon</option>
+                <option value="true">Monsoon</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="tool-care-temp">Temp (&deg;C)</label>
+              <input id="tool-care-temp" type="number" value="34" />
+            </div>
+            <div>
+              <label for="tool-care-hum">Humidity (%)</label>
+              <input id="tool-care-hum" type="number" min="0" max="100" value="55" />
+            </div>
+          </div>
+          <label for="tool-care-aqi">AQI</label>
+          <input id="tool-care-aqi" type="number" min="0" value="85" />
+          <button class="btn" id="btn-tool-care" type="button">Check Advisory</button>
+          <div id="tool-care-out"></div>
         </div>
       </div>
     </section>
@@ -1088,6 +1165,84 @@
       } catch (err) {
         stopQrScan();
         out.innerHTML = `<div class="result err">Camera unavailable: ${esc(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-tool-lab").addEventListener("click", async () => {
+      const out = document.getElementById("tool-lab-out");
+      const text = document.getElementById("tool-lab-text").value.trim();
+      if (!text) {
+        out.innerHTML = '<div class="result warn">Paste one or more lab lines to parse.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/lab/parse`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Parse failed")}</div>`;
+          return;
+        }
+        out.innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-tool-rx").addEventListener("click", async () => {
+      const out = document.getElementById("tool-rx-out");
+      const meds = document.getElementById("tool-rx-meds").value.split(",").map((x) => x.trim()).filter(Boolean);
+      if (meds.length === 0) {
+        out.innerHTML = '<div class="result warn">Enter at least one medication or brand name.</div>';
+        return;
+      }
+      const creatinine_mg_dl = Number(document.getElementById("tool-rx-cr").value || 1.0);
+      const age = Number(document.getElementById("tool-rx-age").value || 40);
+      const sex = document.getElementById("tool-rx-sex").value;
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/rx/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ meds, creatinine_mg_dl, age, sex }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Review failed")}</div>`;
+          return;
+        }
+        const cls = (data.flags && data.flags.length) || (data.interactions && data.interactions.length) ? "warn" : "ok";
+        out.innerHTML = `<div class="result ${cls}"><pre style="margin-top:0;">${esc(JSON.stringify(data, null, 2))}</pre></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-tool-care").addEventListener("click", async () => {
+      const out = document.getElementById("tool-care-out");
+      const payload = {
+        city: document.getElementById("tool-care-city").value.trim() || "Purulia",
+        monsoon_season: document.getElementById("tool-care-monsoon").value === "true",
+        temp_c: Number(document.getElementById("tool-care-temp").value || 32),
+        humidity_pct: Number(document.getElementById("tool-care-hum").value || 55),
+        aqi: Number(document.getElementById("tool-care-aqi").value || 60),
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/care/advisory`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Advisory failed")}</div>`;
+          return;
+        }
+        out.innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
       }
     });
   </script>
