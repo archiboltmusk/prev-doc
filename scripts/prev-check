@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+
+echo "=== PREV Engine Sync-Drift Guard ==="
+for pair in \
+  "prev-pod/pod_engine.py:prev-doc/app/prev_engines/pod_engine.py" \
+  "prev-lab/prev_lab.py:prev-doc/app/prev_engines/prev_lab.py" \
+  "prev-rx/prev_rx.py:prev-doc/app/prev_engines/prev_rx.py" \
+  "prev-care/prev_care.py:prev-doc/app/prev_engines/prev_care.py" \
+  "prev-cme/prev_cme.py:prev-doc/app/prev_engines/prev_cme.py" \
+  "prev-comply/prev_comply.py:prev-doc/app/prev_engines/prev_comply.py"; do
+  src="${pair%%:*}"
+  dst="${pair##*:}"
+  if ! cmp -s "$ROOT/$src" "$ROOT/$dst"; then
+    echo "DRIFT DETECTED: $src != $dst"
+    exit 1
+  fi
+  echo "  OK  $src == $dst"
+done
+
+echo "=== PREV Python Engines ==="
+for d in prev-pod prev-lab prev-rx prev-care prev-cme prev-comply; do
+  echo "-> $d"
+  (cd "$ROOT/$d" && python3 -m unittest discover -q)
+done
+
+echo "=== PREV Doc Router Smoke Test ==="
+(cd "$ROOT/prev-doc" && ./.venv/bin/python - << 'EOF'
+from app.prev_engines_router import (
+    PodEvaluateIn, LabParseIn, RxReviewIn, ScreeningsIn, AdvisoryIn, CMECreditIn, CMESummaryIn,
+    prev_engines_status, prev_pod_evaluate, prev_lab_parse, prev_rx_review,
+    prev_care_screenings, prev_care_advisory, prev_cme_summary,
+    ComplyReadinessIn, ComplyBMWIn, BMWLogEntryIn, ComplyRxCheckIn, ComplyBinderIn, ComplyConsentIn, ComplyClaimTriageIn,
+    prev_comply_rules, prev_comply_readiness, prev_comply_bmw_form4, prev_comply_rx_check,
+    prev_comply_consent, prev_comply_binder, prev_comply_claim_triage,
+)
+st = prev_engines_status()
+assert all(st[k] for k in ["prev_pod", "prev_lab", "prev_rx", "prev_care", "prev_cme", "prev_comply"]), st
+assert prev_pod_evaluate(PodEvaluateIn(systolic_bp=120, diastolic_bp=78))["handoff"]["protocol"] == "MedLedger-QR-v3"
+assert prev_lab_parse(LabParseIn(text="HbA1c 5.4%"))["markers"][0]["value"] == 5.4
+assert "glimepiride" in prev_rx_review(RxReviewIn(meds=["Glycomet GP 2"]))["normalized_salts"]
+assert prev_care_screenings(ScreeningsIn(age=30))["screenings"]
+assert prev_care_advisory(AdvisoryIn(temp_c=32, humidity_pct=50, aqi=60))["outdoor_load"] == "Normal"
+assert prev_cme_summary(CMESummaryIn(credits=[CMECreditIn(title="BLS", hours=4)]))["deficit_hours"] == 26.0
+assert len(prev_comply_rules()["rules"]) >= 7
+assert prev_comply_readiness(ComplyReadinessIn())["jurisdiction"] == "IN-WB"
+assert prev_comply_bmw_form4(ComplyBMWIn(entries=[BMWLogEntryIn(log_date="2026-06-01", yellow_kg=1.5)]))["totals_kg"]["yellow_kg"] == 1.5
+assert prev_comply_rx_check(ComplyRxCheckIn(doctor_name="Dr A", wbmc_reg_no="WBMC-1", degrees="MBBS", medicines=[{"generic":"paracetamol","dose":"500mg BD","duration":"3d"}]))["compliant"]
+assert "title_bn" in prev_comply_consent(ComplyConsentIn())
+assert prev_comply_claim_triage(ComplyClaimTriageIn(claim_type="opd_to_ipd"))["rejection_risk"] == "high"
+assert len(prev_comply_binder(ComplyBinderIn())["binder_hash"]) == 64
+print("prev-doc router OK")
+EOF
+)
+
+echo "=== PREV Fitness (SwiftCore) ==="
+(cd "$ROOT/prev-fitness" && swift test --package-path ios --disable-sandbox)
+
+echo "ALL PREV CHECKS PASSED!"

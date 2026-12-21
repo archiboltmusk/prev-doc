@@ -731,6 +731,29 @@
           <button class="btn secondary" id="btn-claim-print" type="button" disabled>Print / Save PDF</button>
         </div>
         <div id="claim-out"></div>
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);">
+          <h3 style="margin:0 0 6px;font-size:0.98rem;">Pre-Submission Claim Triage</h3>
+          <p class="desc" style="margin-bottom:10px;">Checks clinical note &amp; evidence flags before submission to prevent OPD-vs-IPD rejections (<code>/api/prev/comply/claim-triage</code>).</p>
+          <div class="row">
+            <div>
+              <label for="ct-type">Claim Type</label>
+              <select id="ct-type">
+                <option value="opd_to_ipd">OPD-to-IPD Admission</option>
+                <option value="cashless_preauth">Cashless Pre-Auth</option>
+                <option value="reimbursement">Reimbursement</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;font-size:0.82rem;">
+              <label style="display:flex;align-items:center;gap:5px;"><input id="ct-dx" type="checkbox" style="width:auto;" /> Diagnosis/ICD</label>
+              <label style="display:flex;align-items:center;gap:5px;"><input id="ct-lab" type="checkbox" style="width:auto;" /> Labs/Imaging</label>
+              <label style="display:flex;align-items:center;gap:5px;"><input id="ct-consent" type="checkbox" style="width:auto;" /> Signed Consent</label>
+            </div>
+          </div>
+          <label for="ct-note">Clinical Summary (auto-detects duration, vitals, IV/admission rationale)</label>
+          <textarea id="ct-note" class="mono" rows="2" placeholder="Fever 4 days, BP 88/56 SpO2 93%, failed oral therapy so IV antibiotics started."></textarea>
+          <button class="btn secondary" id="btn-ct-run" type="button">Score Rejection Risk</button>
+          <div id="ct-out"></div>
+        </div>
       </div>
     </section>
 
@@ -922,6 +945,19 @@
             </select>
           </div>
           <button class="btn secondary" id="btn-consent-print" type="button">Preview / Print Bilingual Consent</button>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">
+            <div class="row">
+              <div>
+                <label for="rx-pad-top">Pad Top Offset (mm)</label>
+                <input id="rx-pad-top" type="number" min="0" max="150" value="48" />
+              </div>
+              <div>
+                <label for="rx-pad-left">Pad Left Offset (mm)</label>
+                <input id="rx-pad-left" type="number" min="0" max="100" value="18" />
+              </div>
+            </div>
+            <button class="btn secondary" id="btn-rx-overlay-print" type="button">Print Rx on Pre-Printed Pad</button>
+          </div>
           <div id="rx-cmp-out"></div>
         </div>
       </div>
@@ -1760,6 +1796,53 @@
       } catch (e) {
         document.getElementById("rx-cmp-out").innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
       }
+    });
+
+    document.getElementById("btn-ct-run").addEventListener("click", async () => {
+      const out = document.getElementById("ct-out");
+      try {
+        const res = await fetch(`${API_BASE}/api/prev/comply/claim-triage`, {
+          method: "POST",
+          headers: complyHeaders(),
+          body: JSON.stringify({
+            claim_type: document.getElementById("ct-type").value,
+            evidence_flags: {
+              diagnosis_code: document.getElementById("ct-dx").checked,
+              diagnostic_proof: document.getElementById("ct-lab").checked,
+              signed_consent_attached: document.getElementById("ct-consent").checked,
+            },
+            clinical_note: document.getElementById("ct-note").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="result err"><strong>HTTP ${res.status}:</strong> ${esc(data.detail || "Triage failed")}</div>`;
+          return;
+        }
+        const cls = data.rejection_risk === "low" ? "ok" : (data.rejection_risk === "medium" ? "warn" : "err");
+        const missing = (data.missing_checks || []).map((m) => `<div class="k">MISSING</div><div class="v">${esc(m.label)} &mdash; ${esc(m.hint)}</div>`).join("");
+        out.innerHTML = `<div class="result ${cls}"><strong>SCORE ${data.readiness_score}/100 &bull; ${esc(data.rejection_risk.toUpperCase())} REJECTION RISK</strong><div class="kv" style="margin-top:6px;">${missing || '<div class="k">STATUS</div><div class="v">All required checks satisfied.</div>'}</div></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="result err">Network error: ${esc(e.message)}</div>`;
+      }
+    });
+
+    document.getElementById("btn-rx-overlay-print").addEventListener("click", () => {
+      const topMm = Number(document.getElementById("rx-pad-top").value || 48);
+      const leftMm = Number(document.getElementById("rx-pad-left").value || 18);
+      const lines = document.getElementById("rx-lines").value.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      const rows = lines.map((l) => {
+        const [generic = "", dose = "", duration = ""] = l.split("|").map((s) => s.trim());
+        return `<li><strong>${esc(generic.toUpperCase())}</strong> &mdash; ${esc(dose)} &bull; ${esc(duration)}</li>`;
+      }).join("");
+      const win = window.open("", "_blank", "width=794,height=1123");
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html><head><title>Rx Pad Overlay</title>
+        <style>@page{size:A4;margin:0;}body{margin:0;padding:${topMm}mm 18mm 20mm ${leftMm}mm;font-family:-apple-system,sans-serif;font-size:13pt;color:#000;}ul{padding-left:18px;line-height:1.9;}.meta{font-size:10pt;margin-bottom:12px;}</style></head><body>
+        <div class="meta"><strong>Date:</strong> ${new Date().toISOString().slice(0, 10)} &bull; <strong>WBMC:</strong> ${esc(document.getElementById("rx-wbmc").value)}</div>
+        <div><strong>Rx</strong></div><ul>${rows || "<li>(No medicines entered)</li>"}</ul>
+        <script>window.print();<\/script></body></html>`);
+      win.document.close();
     });
   </script>
 </body>

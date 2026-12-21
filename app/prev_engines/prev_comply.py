@@ -562,3 +562,109 @@ def build_inspection_binder(
     }
     binder_hash = _sha256_hex(_canonical_json(body))
     return {"binder_hash": binder_hash, "binder": body}
+
+
+# --- Claim Triage / Pre-Auth Readiness (Counters OPD-vs-IPD Rejections) ---
+
+CLAIM_TRIAGE_RULES: List[Dict[str, Any]] = [
+    {
+        "check_id": "diagnosis_code",
+        "label": "Provisional / Final Diagnosis (ICD-10 or Clinical Term)",
+        "weight": 20,
+        "required_for": ["cashless_preauth", "reimbursement", "opd_to_ipd"],
+        "hint": "State explicit diagnosis rather than vague symptoms (e.g., 'Acute Pyelonephritis', not just 'Fever').",
+    },
+    {
+        "check_id": "symptom_duration",
+        "label": "Symptom Onset & Duration Logged",
+        "weight": 15,
+        "required_for": ["cashless_preauth", "reimbursement", "opd_to_ipd"],
+        "hint": "Include exact onset/duration to rule out undisclosed pre-existing condition disputes.",
+    },
+    {
+        "check_id": "vitals_documented",
+        "label": "Objective Vitals (BP, HR, SpO2, Temp)",
+        "weight": 15,
+        "required_for": ["cashless_preauth", "opd_to_ipd"],
+        "hint": "Attach baseline vitals justifying clinical severity at presentation.",
+    },
+    {
+        "check_id": "diagnostic_proof",
+        "label": "Lab / Imaging Reports Attached",
+        "weight": 20,
+        "required_for": ["cashless_preauth", "reimbursement", "opd_to_ipd"],
+        "hint": "Attach supporting CBC/CRP/imaging/ECG reports referenced in notes.",
+    },
+    {
+        "check_id": "opd_failure_rationale",
+        "label": "Why OPD Management Was Insufficient / Admission Rationale",
+        "weight": 20,
+        "required_for": ["opd_to_ipd", "cashless_preauth"],
+        "hint": "Explicitly note IV requirement, hemodynamic instability, persistent vomiting, or failed oral therapy.",
+    },
+    {
+        "check_id": "signed_consent_attached",
+        "label": "Signed Patient / Attendant Consent",
+        "weight": 10,
+        "required_for": ["cashless_preauth", "reimbursement", "opd_to_ipd"],
+        "hint": "Attach signed English/Bengali informed consent sheet for procedures or admission.",
+    },
+]
+
+
+def check_claim_readiness(
+    claim_type: str = "opd_to_ipd",
+    evidence_flags: Optional[Dict[str, bool]] = None,
+    clinical_note: str = "",
+) -> Dict[str, Any]:
+    """Score a pre-auth or reimbursement packet before submission to reduce insurer rejections."""
+    if claim_type not in {"cashless_preauth", "reimbursement", "opd_to_ipd"}:
+        raise ValueError("claim_type must be one of: cashless_preauth, reimbursement, opd_to_ipd.")
+
+    flags = evidence_flags or {}
+    applicable = [r for r in CLAIM_TRIAGE_RULES if claim_type in r["required_for"]]
+    note_lower = clinical_note.lower()
+
+    # Lightweight keyword auto-hints so missing checkboxes can be caught from free text
+    auto_hints = {
+        "vitals_documented": any(k in note_lower for k in ("bp", "spo2", "hr ", "temp", "pulse")),
+        "opd_failure_rationale": any(k in note_lower for k in ("iv ", "intravenous", "failed oral", "unable to tolerate", "unstable")),
+        "symptom_duration": any(k in note_lower for k in ("days", "hours", "since ", "onset")),
+    }
+
+    earned = 0
+    total_weight = sum(r["weight"] for r in applicable)
+    missing: List[Dict[str, Any]] = []
+    passed: List[str] = []
+
+    for rule in applicable:
+        cid = rule["check_id"]
+        present = bool(flags.get(cid)) or bool(auto_hints.get(cid, False))
+        if present:
+            earned += rule["weight"]
+            passed.append(cid)
+        else:
+            missing.append(
+                {
+                    "check_id": cid,
+                    "label": rule["label"],
+                    "weight": rule["weight"],
+                    "hint": rule["hint"],
+                }
+            )
+
+    score = round((earned / total_weight) * 100) if total_weight else 100
+    risk_band = "low" if score >= 85 else ("medium" if score >= 60 else "high")
+    return {
+        "claim_type": claim_type,
+        "readiness_score": score,
+        "rejection_risk": risk_band,
+        "passed_checks": passed,
+        "missing_checks": missing,
+        "recommended_action": (
+            "Ready to submit with MedLedger Claim Defense Packet."
+            if risk_band == "low"
+            else "Resolve missing proof items before submission to avoid query/rejection delays."
+        ),
+        "disclaimer": DISCLAIMER,
+    }

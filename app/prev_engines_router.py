@@ -282,6 +282,12 @@ class ComplyDocumentUploadIn(BaseModel):
     content_b64: str = Field(..., min_length=4)
 
 
+class ComplyClaimTriageIn(BaseModel):
+    claim_type: str = Field(default="opd_to_ipd", max_length=32)
+    evidence_flags: Dict[str, bool] = Field(default_factory=dict)
+    clinical_note: str = Field(default="", max_length=8000)
+
+
 @router.get("/status")
 def prev_engines_status():
     return {
@@ -423,6 +429,19 @@ def prev_comply_consent(payload: ComplyConsentIn):
         return mod.get_consent_template(payload.template_key)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.post("/comply/claim-triage")
+def prev_comply_claim_triage(payload: ComplyClaimTriageIn):
+    mod = _require_sibling("prev-comply", "prev_comply.py")
+    try:
+        return mod.check_claim_readiness(
+            claim_type=payload.claim_type,
+            evidence_flags=payload.evidence_flags,
+            clinical_note=payload.clinical_note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post("/comply/binder")
